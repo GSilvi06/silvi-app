@@ -1,0 +1,2621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>S.I.L.V.I.</title>
+
+<!-- Home-screen app support (iOS + Android) -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#050910">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Silvi">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void: #050910;
+    --bg-void-2: #081019;
+    --panel: rgba(16, 28, 42, 0.55);
+    --panel-solid: #0b1622;
+    --panel-border: rgba(94, 234, 212, 0.18);
+    --panel-border-strong: rgba(94, 234, 212, 0.4);
+    --accent-cyan: #52E3E8;
+    --accent-cyan-dim: #2C7A80;
+    --accent-amber: #F5A623;
+    --accent-red: #FF5C5C;
+    --text-primary: #E7F6F7;
+    --text-dim: #6E8996;
+    --text-dimmer: #4A5F6A;
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'IBM Plex Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  body{
+    background:
+      radial-gradient(ellipse 90% 60% at 50% -10%, rgba(82,227,232,0.07), transparent),
+      radial-gradient(ellipse 60% 40% at 100% 100%, rgba(82,227,232,0.04), transparent),
+      var(--bg-void);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    padding: 20px;
+    background-attachment: fixed;
+  }
+
+  body::before{
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(82,227,232,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(82,227,232,0.025) 1px, transparent 1px);
+    background-size: 42px 42px;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .app{ position:relative; z-index:1; max-width:1280px; margin:0 auto; }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 14px 22px;
+    border:1px solid var(--panel-border);
+    border-radius: 10px;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand{
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 4px;
+    font-size: 20px;
+    color: var(--accent-cyan);
+    text-shadow: 0 0 18px rgba(82,227,232,0.5);
+  }
+  .brand span{ color: var(--text-dimmer); font-size: 12px; letter-spacing: 2px; display:block; font-family: var(--font-mono); margin-top:2px; text-shadow:none;}
+  .topbar-right{ display:flex; align-items:center; gap: 22px; font-family: var(--font-mono); }
+  .clock{ font-size: 20px; letter-spacing: 2px; color: var(--text-primary); }
+  .datestr{ font-size: 11px; color: var(--text-dim); letter-spacing: 1px; }
+  .status-pill{
+    display:flex; align-items:center; gap:7px;
+    font-size: 11px; letter-spacing: 1.5px; color: var(--accent-cyan);
+    border: 1px solid var(--panel-border-strong);
+    padding: 6px 12px; border-radius: 20px;
+  }
+  .status-dot{ width:7px; height:7px; border-radius:50%; background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); animation: blink 2.4s ease-in-out infinite; }
+  @keyframes blink{ 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+  /* ---------- Grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: 250px 1fr 260px;
+    gap: 18px;
+    align-items:start;
+  }
+  @media (max-width: 980px){
+    .grid{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    border:1px solid var(--panel-border);
+    border-radius: 10px;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    padding: 16px;
+  }
+  .panel-title{
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent-cyan);
+    margin-bottom: 14px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .panel-title::before{ content:''; width:14px; height:1px; background: var(--accent-cyan); }
+
+  /* ---------- Left: status widgets ---------- */
+  .side-stack{ display:flex; flex-direction:column; gap:18px; }
+  .stat-row{ display:flex; justify-content:space-between; align-items:baseline; padding:8px 0; border-bottom:1px solid rgba(94,234,212,0.08); font-family: var(--font-mono); font-size:12px; }
+  .stat-row:last-child{ border-bottom:none; }
+  .stat-label{ color: var(--text-dim); letter-spacing:0.5px; }
+  .stat-value{ color: var(--text-primary); }
+
+  .task-list{ display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+  .task-item{ display:flex; align-items:flex-start; gap:8px; font-size:13px; color: var(--text-primary); }
+  .task-check{
+    width:14px; height:14px; border:1px solid var(--panel-border-strong); border-radius:3px;
+    flex-shrink:0; margin-top:2px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .task-check.done{ background: var(--accent-cyan); border-color: var(--accent-cyan); }
+  .task-check.done::after{ content:'✓'; font-size:10px; color:#04141a; }
+  .task-text.done{ color: var(--text-dimmer); text-decoration: line-through; }
+  .task-input-row{ display:flex; gap:6px; margin-top:12px; }
+  .task-input{
+    flex:1; background: rgba(0,0,0,0.25); border:1px solid var(--panel-border);
+    color: var(--text-primary); font-family: var(--font-body); font-size:12px; padding:7px 9px; border-radius:6px; outline:none;
+  }
+  .task-input:focus{ border-color: var(--panel-border-strong); }
+  .small-btn{
+    background: rgba(82,227,232,0.1); border:1px solid var(--panel-border-strong); color: var(--accent-cyan);
+    font-family: var(--font-mono); font-size:12px; padding:6px 10px; border-radius:6px; cursor:pointer;
+  }
+  .small-btn:hover{ background: rgba(82,227,232,0.18); }
+  .footnote{ font-size:10px; color: var(--text-dimmer); margin-top:10px; letter-spacing:0.3px; }
+
+  /* ---------- Center: core + chat ---------- */
+  .core-wrap{ display:flex; flex-direction:column; align-items:center; padding: 10px 0 4px; }
+  .core-status-text{ font-family: var(--font-mono); font-size:11px; letter-spacing:2px; color: var(--text-dim); margin-top:10px; height:16px; }
+
+  .chat-panel{ display:flex; flex-direction:column; height: 480px; }
+  .chat-log{ flex:1; overflow-y:auto; padding: 6px 4px 10px; display:flex; flex-direction:column; gap:12px; }
+  .chat-log::-webkit-scrollbar{ width:5px; }
+  .chat-log::-webkit-scrollbar-thumb{ background: var(--panel-border-strong); border-radius:3px; }
+
+  .msg{ max-width: 82%; font-size:13.5px; line-height:1.5; padding:10px 13px; border-radius:8px; }
+  .msg.user{ align-self:flex-end; background: rgba(82,227,232,0.1); border:1px solid var(--panel-border-strong); color: var(--text-primary); }
+  .msg.ai{ align-self:flex-start; background: rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); color: var(--text-primary); }
+  .msg-meta{ font-family: var(--font-mono); font-size:9.5px; color: var(--text-dimmer); letter-spacing:1px; margin-bottom:4px; }
+
+  .input-row{ display:flex; gap:8px; margin-top:12px; align-items:center; }
+  .chat-input{
+    flex:1; background: rgba(0,0,0,0.3); border:1px solid var(--panel-border);
+    color: var(--text-primary); font-family: var(--font-body); font-size:13.5px; padding:12px 14px; border-radius:8px; outline:none;
+  }
+  .chat-input:focus{ border-color: var(--panel-border-strong); }
+  .icon-btn{
+    width:42px; height:42px; border-radius:8px; border:1px solid var(--panel-border-strong);
+    background: rgba(82,227,232,0.08); color: var(--accent-cyan); cursor:pointer;
+    display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;
+    transition: background 0.15s;
+  }
+  .icon-btn:hover{ background: rgba(82,227,232,0.18); }
+  .icon-btn.mic-active{ background: rgba(245,166,35,0.18); border-color: var(--accent-amber); color: var(--accent-amber); }
+  .icon-btn:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  /* ---------- Right: controls ---------- */
+  .ctrl-item{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 0; border-bottom:1px solid rgba(94,234,212,0.08);
+  }
+  .ctrl-item:last-child{ border-bottom:none; }
+  .ctrl-label{ font-size:13px; color: var(--text-primary); }
+  .ctrl-sub{ font-size:10px; color: var(--text-dimmer); font-family: var(--font-mono); }
+  .toggle{
+    width:38px; height:20px; border-radius:12px; background: rgba(255,255,255,0.08);
+    border:1px solid var(--panel-border); cursor:pointer; position:relative; flex-shrink:0;
+    transition: background 0.2s;
+  }
+  .toggle.on{ background: rgba(82,227,232,0.25); border-color: var(--accent-cyan); }
+  .toggle-knob{
+    width:14px; height:14px; border-radius:50%; background: var(--text-dim);
+    position:absolute; top:2px; left:2px; transition: all 0.2s;
+  }
+  .toggle.on .toggle-knob{ background: var(--accent-cyan); left:20px; box-shadow: 0 0 6px var(--accent-cyan); }
+
+  .footer-note{ text-align:center; font-family: var(--font-mono); font-size:10px; color: var(--text-dimmer); margin-top:18px; letter-spacing:1px; }
+
+  /* ---------- Utilities panel ---------- */
+  .util-tabs{ display:flex; gap:6px; margin-bottom:16px; }
+  .util-tab{
+    flex:1; text-align:center; padding:7px 4px; border-radius:6px; cursor:pointer;
+    font-family: var(--font-mono); font-size:10.5px; letter-spacing:1px; color: var(--text-dim);
+    border:1px solid var(--panel-border); transition: all 0.15s;
+  }
+  .util-tab.active{ color: var(--accent-cyan); border-color: var(--accent-cyan); background: rgba(82,227,232,0.08); }
+  .util-panel{ display:none; }
+  .util-panel.active{ display:block; }
+
+  .big-readout{
+    font-family: var(--font-mono); font-size:34px; text-align:center; letter-spacing:2px;
+    color: var(--text-primary); margin: 10px 0 16px; font-variant-numeric: tabular-nums;
+  }
+  .timer-input-row{ display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:14px; }
+  .mini-input{ width:56px; text-align:center; padding:7px 4px; }
+  .util-colon{ font-family: var(--font-mono); font-size:11px; color: var(--text-dim); }
+  .util-btn-row{ display:flex; gap:8px; justify-content:center; }
+  .util-btn-row .small-btn{ flex:1; text-align:center; }
+
+  .lap-list{ margin-top:14px; display:flex; flex-direction:column; gap:5px; max-height:120px; overflow-y:auto; }
+  .lap-row{ display:flex; justify-content:space-between; font-family: var(--font-mono); font-size:11px; color: var(--text-dim); padding:3px 0; border-bottom:1px solid rgba(94,234,212,0.06); }
+
+  .wc-list{ display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+  .wc-row{ display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(94,234,212,0.08); }
+  .wc-city{ font-size:12.5px; color: var(--text-primary); }
+  .wc-diff{ font-size:9.5px; color: var(--text-dimmer); font-family: var(--font-mono); }
+  .wc-time{ font-family: var(--font-mono); font-size:15px; color: var(--accent-cyan); }
+  .wc-remove{ background:none; border:none; color: var(--text-dimmer); cursor:pointer; font-size:13px; margin-left:8px; }
+  .wc-remove:hover{ color: var(--accent-red); }
+  .wc-suggestions{
+    position:absolute; top:100%; left:0; right:0; margin-top:4px; z-index:10;
+    background: var(--panel-solid); border:1px solid var(--panel-border-strong); border-radius:8px;
+    max-height:280px; overflow-y:auto; display:none;
+  }
+  .wc-suggestions.open{ display:block; }
+  .wc-suggestion-item{
+    padding:9px 12px; font-size:12.5px; color: var(--text-primary); cursor:pointer;
+    border-bottom:1px solid rgba(94,234,212,0.06); display:flex; justify-content:space-between;
+  }
+  .wc-suggestion-item:last-child{ border-bottom:none; }
+  .wc-suggestion-item:hover{ background: rgba(82,227,232,0.1); }
+  .wc-suggestion-region{ color: var(--text-dimmer); font-family: var(--font-mono); font-size:10.5px; }
+
+  /* ---------- Calculator ---------- */
+  .calc-display{
+    font-family: var(--font-mono); font-size:28px; text-align:right; padding:14px 12px;
+    background: rgba(0,0,0,0.25); border:1px solid var(--panel-border); border-radius:8px;
+    margin-bottom:10px; color: var(--text-primary); overflow-x:auto; white-space:nowrap;
+  }
+  .calc-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap:7px; }
+  .calc-btn{
+    padding:12px 0; text-align:center; border-radius:7px; border:1px solid var(--panel-border);
+    background: rgba(255,255,255,0.02); color: var(--text-primary); cursor:pointer;
+    font-family: var(--font-mono); font-size:14px; transition: background 0.1s;
+  }
+  .calc-btn:hover{ background: rgba(82,227,232,0.1); }
+  .calc-btn.op{ color: var(--accent-cyan); border-color: var(--panel-border-strong); }
+  .calc-btn.wide{ grid-column: span 2; }
+
+  /* ---------- Unit converter ---------- */
+  .conv-row{ display:flex; gap:8px; align-items:center; }
+  .conv-arrow{ text-align:center; color: var(--text-dim); margin:8px 0; font-size:14px; }
+  .conv-output{ display:flex; align-items:center; color: var(--accent-cyan); font-family: var(--font-mono); }
+
+  /* ---------- Notes ---------- */
+  .notes-textarea{
+    width:100%; min-height:180px; resize:vertical; background: rgba(0,0,0,0.25);
+    border:1px solid var(--panel-border); border-radius:8px; color: var(--text-primary);
+    font-family: var(--font-body); font-size:13px; padding:10px 12px; outline:none;
+  }
+  .notes-textarea:focus{ border-color: var(--panel-border-strong); }
+
+  /* ---------- Countdown ---------- */
+  .cd-list{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+  .cd-item{ padding:9px 10px; border:1px solid var(--panel-border); border-radius:7px; display:flex; justify-content:space-between; align-items:center; }
+  .cd-label{ font-size:12.5px; color: var(--text-primary); }
+  .cd-days{ font-family: var(--font-mono); font-size:15px; color: var(--accent-cyan); }
+  .cd-remove{ background:none; border:none; color: var(--text-dimmer); cursor:pointer; font-size:13px; margin-left:8px; }
+  .cd-remove:hover{ color: var(--accent-red); }
+
+  /* ---------- Themes ---------- */
+  body[data-theme="light"]{
+    --bg-void: #EEF3F5;
+    --panel: rgba(255,255,255,0.65);
+    --panel-solid: #ffffff;
+    --panel-border: rgba(8, 100, 110, 0.18);
+    --panel-border-strong: rgba(8, 100, 110, 0.4);
+    --accent-cyan: #0891A8;
+    --accent-cyan-dim: #5FB8C4;
+    --text-primary: #10262B;
+    --text-dim: #4E6B72;
+    --text-dimmer: #8CA3A8;
+  }
+  body[data-theme="light"]::before{
+    background-image:
+      linear-gradient(rgba(8,100,110,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(8,100,110,0.05) 1px, transparent 1px);
+  }
+  body[data-theme="amber"]{
+    --accent-cyan: #F5A623;
+    --accent-cyan-dim: #8A5E14;
+    --panel-border: rgba(245, 166, 35, 0.18);
+    --panel-border-strong: rgba(245, 166, 35, 0.4);
+    --accent-amber: #52E3E8;
+  }
+  body[data-theme="amber"]::before{
+    background-image:
+      linear-gradient(rgba(245,166,35,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245,166,35,0.025) 1px, transparent 1px);
+  }
+  body[data-theme="stealth"]{
+    --accent-cyan: #C7D0D6;
+    --accent-cyan-dim: #6B7680;
+    --panel-border: rgba(199, 208, 214, 0.14);
+    --panel-border-strong: rgba(199, 208, 214, 0.35);
+  }
+  body[data-theme="stealth"]::before{
+    background-image:
+      linear-gradient(rgba(199,208,214,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(199,208,214,0.02) 1px, transparent 1px);
+  }
+  body[data-theme="crimson"]{
+    --accent-cyan: #FF4D5E;
+    --accent-cyan-dim: #8A2A32;
+    --accent-amber: #FF8A3D;
+    --panel-border: rgba(255, 77, 94, 0.16);
+    --panel-border-strong: rgba(255, 77, 94, 0.4);
+  }
+  body[data-theme="crimson"]::before{
+    background-image:
+      linear-gradient(rgba(255,77,94,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,77,94,0.025) 1px, transparent 1px);
+  }
+
+  /* ---------- Settings modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.55); backdrop-filter: blur(2px);
+    display:none; align-items:center; justify-content:center; z-index:50; padding:20px;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal{
+    width:100%; max-width:460px; max-height:85vh; overflow-y:auto;
+    background: var(--panel-solid); border:1px solid var(--panel-border-strong);
+    border-radius:12px; padding:22px 22px 18px;
+  }
+  .modal-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+  .modal-title{ font-family: var(--font-display); font-size:14px; letter-spacing:3px; color: var(--accent-cyan); }
+  .modal-close{ background:none; border:none; color: var(--text-dim); font-size:18px; cursor:pointer; line-height:1; }
+  .modal-close:hover{ color: var(--text-primary); }
+  .settings-section{ margin-bottom:20px; }
+  .settings-section:last-child{ margin-bottom:0; }
+  .settings-label{ font-family: var(--font-mono); font-size:10.5px; letter-spacing:1.5px; color: var(--text-dim); margin-bottom:8px; display:block; }
+  .theme-row{ display:flex; gap:8px; }
+  .theme-swatch{
+    flex:1; padding:9px 6px; border-radius:7px; border:1px solid var(--panel-border);
+    font-family: var(--font-mono); font-size:11px; cursor:pointer; text-align:center; color: var(--text-dim);
+    background: rgba(255,255,255,0.02);
+  }
+  .theme-swatch.active{ border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(82,227,232,0.08); }
+  .slider-row{ display:flex; align-items:center; gap:10px; }
+  .slider-row input[type="range"]{ flex:1; accent-color: var(--accent-cyan); }
+  .slider-val{ font-family: var(--font-mono); font-size:11px; color: var(--text-primary); width:32px; text-align:right; }
+  .gear-btn{
+    background:none; border:1px solid var(--panel-border-strong); color: var(--accent-cyan);
+    width:34px; height:34px; border-radius:8px; cursor:pointer; font-size:15px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .gear-btn:hover{ background: rgba(82,227,232,0.1); }
+
+  .effect-params{ margin-top:12px; display:flex; flex-direction:column; gap:12px; }
+  .param-row{ display:flex; flex-direction:column; gap:5px; }
+  .param-row-inline{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .param-label{ font-family: var(--font-mono); font-size:10px; letter-spacing:0.5px; color: var(--text-dim); }
+  .param-value{ font-family: var(--font-mono); font-size:10px; color: var(--accent-cyan); }
+  .param-slider{ width:100%; accent-color: var(--accent-cyan); }
+  .param-color{
+    width:100%; height:30px; border:1px solid var(--panel-border); border-radius:6px;
+    background: none; cursor:pointer; padding:2px;
+  }
+  .param-checkbox{ accent-color: var(--accent-cyan); width:15px; height:15px; }
+
+  /* ---------- Attachments ---------- */
+  .attachment-strip{
+    display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;
+  }
+  .attachment-strip:empty{ margin-top:0; }
+  .attach-chip{
+    display:flex; align-items:center; gap:6px; padding:5px 9px;
+    background: rgba(82,227,232,0.08); border:1px solid var(--panel-border-strong);
+    border-radius:7px; font-family: var(--font-mono); font-size:10.5px; color: var(--text-primary);
+    max-width:180px;
+  }
+  .attach-chip img{ width:22px; height:22px; object-fit:cover; border-radius:4px; flex-shrink:0; }
+  .attach-chip-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .attach-chip-remove{ background:none; border:none; color: var(--text-dimmer); cursor:pointer; font-size:12px; flex-shrink:0; }
+  .attach-chip-remove:hover{ color: var(--accent-red); }
+  .msg-images{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .msg-images img{
+    max-width:140px; max-height:140px; border-radius:6px; border:1px solid var(--panel-border-strong);
+    object-fit:cover; cursor:pointer;
+  }
+  .msg-file-tag{
+    display:inline-block; margin-top:6px; font-family: var(--font-mono); font-size:10.5px;
+    color: var(--text-dim); border:1px solid var(--panel-border); border-radius:5px; padding:3px 7px;
+  }
+
+  /* ---------- Chat thread switcher ---------- */
+  .chat-switcher-bar{
+    display:flex; align-items:center; gap:8px; margin-bottom:14px;
+    padding-bottom:12px; border-bottom:1px solid var(--panel-border);
+  }
+  .chat-switcher-list{
+    display:flex; gap:6px; overflow-x:auto; flex:1; padding-bottom:2px;
+  }
+  .chat-switcher-list::-webkit-scrollbar{ height:4px; }
+  .chat-switcher-list::-webkit-scrollbar-thumb{ background: var(--panel-border-strong); border-radius:2px; }
+  .chat-tab{
+    flex-shrink:0; display:flex; align-items:center; gap:6px;
+    padding:6px 10px; border-radius:7px; border:1px solid var(--panel-border);
+    font-family: var(--font-mono); font-size:11px; color: var(--text-dim); cursor:pointer;
+    max-width:150px; white-space:nowrap;
+  }
+  .chat-tab.active{ border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(82,227,232,0.08); }
+  .chat-tab-title{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chat-tab-close{ color: var(--text-dimmer); font-size:11px; }
+  .chat-tab-close:hover{ color: var(--accent-red); }
+  #newChatBtn{ flex-shrink:0; white-space:nowrap; }
+
+/* Background is now handled by Vanta.js WAVES — see #vanta-bg and the init script near the end of body. */
+body {
+  position: relative;
+  overflow-x: hidden;
+}
+#vanta-bg{
+  position: fixed;
+  inset: 0;
+  z-index: -5;
+  pointer-events: auto;
+}
+
+/* ---------- Boot sequence ---------- */
+#bootOverlay{
+  position: fixed; inset: 0; z-index: 999;
+  background: #030608;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.8s ease;
+}
+#bootOverlay.fade-out{ opacity: 0; pointer-events: none; }
+.boot-lines{
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent-cyan, #52E3E8);
+  width: 90%;
+  max-width: 480px;
+  line-height: 1.9;
+  text-shadow: 0 0 10px rgba(82,227,232,0.5);
+}
+.boot-line{
+  opacity: 0;
+  animation: bootLineIn 0.4s ease forwards;
+  white-space: pre;
+}
+.boot-line .ok{ color: #52E3E8; float: right; }
+@keyframes bootLineIn{
+  from{ opacity:0; transform: translateX(-6px); }
+  to{ opacity:1; transform: translateX(0); }
+}
+.boot-cursor{
+  display:inline-block; width:8px; height:14px; background: var(--accent-cyan, #52E3E8);
+  animation: bootBlink 0.8s step-end infinite; vertical-align: middle; margin-left:4px;
+}
+@keyframes bootBlink{ 50%{ opacity:0; } }
+
+</style>
+</head>
+<body>
+<div id="vanta-bg" aria-hidden="true"></div>
+
+<div id="bootOverlay">
+  <div class="boot-lines" id="bootLines"></div>
+</div>
+
+<div id="authOverlay" class="modal-overlay" style="display:none;">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-header">
+      <div class="modal-title">ACCESS</div>
+    </div>
+    <div id="authGuestNotice" class="footnote" style="margin-bottom:14px; display:none;">
+      Multi-user login isn't configured yet — Silvi is running in local-only mode on this device. See the FIREBASE_CONFIG spot near the top of the file to enable accounts.
+    </div>
+    <div id="authFormWrap">
+      <div class="util-tabs" style="margin-bottom:16px;">
+        <div class="util-tab active" data-authtab="login" style="flex:1;text-align:center;padding:8px;cursor:pointer;">Log In</div>
+        <div class="util-tab" data-authtab="register" style="flex:1;text-align:center;padding:8px;cursor:pointer;">Register</div>
+      </div>
+      <div class="settings-section">
+        <span class="settings-label">EMAIL</span>
+        <input class="chat-input" id="authEmail" type="email" placeholder="you@example.com" />
+      </div>
+      <div class="settings-section">
+        <span class="settings-label">PASSWORD</span>
+        <input class="chat-input" id="authPassword" type="password" placeholder="At least 6 characters" />
+      </div>
+      <div class="footnote" id="authError" style="color: var(--accent-red); margin-bottom:10px; min-height:14px;"></div>
+      <button class="small-btn" id="authSubmitBtn" style="width:100%;">Log In</button>
+      <button class="small-btn" id="authGuestBtn" style="width:100%; margin-top:8px;">Continue without an account</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">S.I.L.V.I.<span>SMART INTEGRATED LOGIC & VIRTUAL INTERFACE</span></div>
+    <div class="topbar-right">
+      <div>
+        <div class="clock" id="clock">00:00:00</div>
+        <div class="datestr" id="datestr">—</div>
+      </div>
+      <div class="status-pill"><span class="status-dot"></span> ONLINE</div>
+      <button class="gear-btn" id="settingsBtn" title="Settings">⚙</button>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- LEFT: status + tasks -->
+    <div class="side-stack">
+      <div class="panel">
+        <div class="panel-title">System Status</div>
+        <div class="stat-row"><span class="stat-label">SESSION UPTIME</span><span class="stat-value" id="uptime">00:00:00</span></div>
+        <div class="stat-row"><span class="stat-label">BATTERY</span><span class="stat-value" id="batteryStatus">checking…</span></div>
+        <div class="stat-row"><span class="stat-label">VOICE INPUT</span><span class="stat-value" id="voiceSupport">checking…</span></div>
+        <div class="stat-row"><span class="stat-label">VOICE OUTPUT</span><span class="stat-value" id="synthSupport">checking…</span></div>
+        <div class="stat-row"><span class="stat-label">LINK</span><span class="stat-value" id="linkStatus" style="color:var(--accent-red)">NO KEY</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Task Log</div>
+        <div class="task-list" id="taskList"></div>
+        <div class="task-input-row">
+          <input class="task-input" id="taskInput" placeholder="Add a task…" />
+          <button class="small-btn" id="taskAddBtn">Add</button>
+        </div>
+        <div class="footnote">Session only — clears on reload.</div>
+      </div>
+    </div>
+
+    <!-- CENTER: core + chat -->
+    <div class="panel">
+      <div class="chat-switcher-bar">
+        <div class="chat-switcher-list" id="chatSwitcherList"></div>
+        <button class="small-btn" id="newChatBtn" title="Start a new chat">+ New Chat</button>
+      </div>
+      <div class="core-wrap">
+        <svg id="coreSvg" width="150" height="150" viewBox="0 0 150 150" style="cursor:pointer;">
+          <circle cx="75" cy="75" r="68" fill="none" stroke="rgba(82,227,232,0.12)" stroke-width="1"/>
+          <circle id="ringOuter" cx="75" cy="75" r="58" fill="none" stroke="var(--accent-cyan)" stroke-width="1.2" stroke-dasharray="4 6" opacity="0.55"/>
+          <circle id="ringMid" cx="75" cy="75" r="44" fill="none" stroke="var(--accent-cyan)" stroke-width="1.5" opacity="0.7"/>
+          <circle id="ringInner" cx="75" cy="75" r="30" fill="rgba(82,227,232,0.06)" stroke="var(--accent-cyan)" stroke-width="1.5"/>
+          <circle id="coreCenter" cx="75" cy="75" r="10" fill="var(--accent-cyan)"/>
+        </svg>
+        <div class="core-status-text" id="coreStatusText">STANDING BY</div>
+      </div>
+
+      <div class="chat-panel">
+        <div class="chat-log" id="chatLog"></div>
+        <div class="attachment-strip" id="attachmentStrip"></div>
+        <div class="input-row">
+          <input class="chat-input" id="chatInput" placeholder="Speak or type a command…" />
+          <input type="file" id="fileInput" accept="image/*,.txt,.md,.json,.csv,.js,.py,.html,.css,.log" multiple style="display:none;" />
+          <button class="icon-btn" id="attachBtn" title="Attach images or files">📎</button>
+          <button class="icon-btn" id="micBtn" title="Voice input (click to start hands-free conversation)">🎤</button>
+          <button class="icon-btn" id="sendBtn" title="Send">➤</button>
+        </div>
+        <div class="footnote" style="margin-top:6px;">Images only work with vision-capable models (e.g. GPT-4o, Claude, Gemini) — text-only models will ignore them.</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: utilities -->
+    <div class="panel">
+      <div class="panel-title">Utilities</div>
+      <select id="utilTabSelect" class="chat-input" style="margin-bottom:16px; font-family:var(--font-mono); font-size:12px;">
+        <option value="timer">Timer</option>
+        <option value="stopwatch">Stopwatch</option>
+        <option value="worldclock">World Clock</option>
+        <option value="calc">Calculator</option>
+        <option value="convert">Unit Converter</option>
+        <option value="notes">Notes</option>
+        <option value="countdown">Countdown</option>
+      </select>
+
+      <!-- Timer -->
+      <div class="util-panel active" id="tab-timer">
+        <div class="big-readout" id="timerReadout">05:00</div>
+        <div class="timer-input-row" id="timerInputRow">
+          <input type="number" class="chat-input mini-input" id="timerMin" min="0" max="180" value="5" />
+          <span class="util-colon">min</span>
+          <input type="number" class="chat-input mini-input" id="timerSec" min="0" max="59" value="0" />
+          <span class="util-colon">sec</span>
+        </div>
+        <div class="util-btn-row">
+          <button class="small-btn" id="timerStartBtn">Start</button>
+          <button class="small-btn" id="timerResetBtn">Reset</button>
+        </div>
+      </div>
+
+      <!-- Stopwatch -->
+      <div class="util-panel" id="tab-stopwatch">
+        <div class="big-readout" id="stopwatchReadout">00:00.0</div>
+        <div class="util-btn-row">
+          <button class="small-btn" id="swStartBtn">Start</button>
+          <button class="small-btn" id="swLapBtn">Lap</button>
+          <button class="small-btn" id="swResetBtn">Reset</button>
+        </div>
+        <div class="lap-list" id="lapList"></div>
+      </div>
+
+      <!-- World Clock -->
+      <div class="util-panel" id="tab-worldclock">
+        <div class="wc-list" id="wcList"></div>
+        <div style="position:relative;">
+          <input class="task-input" id="wcSearchInput" placeholder="Search any city…" style="width:100%;" autocomplete="off" />
+          <div class="wc-suggestions" id="wcSuggestions"></div>
+        </div>
+      </div>
+
+      <!-- Calculator -->
+      <div class="util-panel" id="tab-calc">
+        <div class="calc-display" id="calcDisplay">0</div>
+        <div class="calc-grid" id="calcGrid"></div>
+      </div>
+
+      <!-- Unit Converter -->
+      <div class="util-panel" id="tab-convert">
+        <select id="convCategory" class="chat-input" style="margin-bottom:10px; font-family:var(--font-mono); font-size:12px;">
+          <option value="length">Length</option>
+          <option value="weight">Weight</option>
+          <option value="temperature">Temperature</option>
+        </select>
+        <div class="conv-row">
+          <input type="number" class="chat-input" id="convInput" value="1" style="flex:1;" />
+          <select id="convFrom" class="chat-input" style="flex:1;"></select>
+        </div>
+        <div class="conv-arrow">↓</div>
+        <div class="conv-row">
+          <div class="chat-input conv-output" id="convOutput">0</div>
+          <select id="convTo" class="chat-input" style="flex:1;"></select>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="util-panel" id="tab-notes">
+        <textarea id="notesArea" class="notes-textarea" placeholder="Jot something down…"></textarea>
+        <div class="util-btn-row" style="margin-top:10px;">
+          <button class="small-btn" id="notesDownloadBtn">Download .txt</button>
+          <button class="small-btn" id="notesClearBtn">Clear</button>
+        </div>
+        <div class="footnote">Session only — download before you close the tab.</div>
+      </div>
+
+      <!-- Countdown -->
+      <div class="util-panel" id="tab-countdown">
+        <div class="task-input-row" style="margin-top:0;">
+          <input class="task-input" id="cdLabel" placeholder="Event name…" />
+        </div>
+        <div class="task-input-row">
+          <input type="date" class="task-input" id="cdDate" />
+          <button class="small-btn" id="cdAddBtn">Add</button>
+        </div>
+        <div class="cd-list" id="cdList"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer-note">ARC REACTOR STABLE · ALL SYSTEMS NOMINAL</div>
+</div>
+
+<!-- ---------- Settings Modal ---------- -->
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">SETTINGS</div>
+      <button class="modal-close" id="closeSettingsBtn">✕</button>
+    </div>
+
+    <div class="settings-section" id="accountSection">
+      <span class="settings-label">ACCOUNT</span>
+      <div class="footnote" id="accountStatus">Local-only mode (no account)</div>
+      <button class="small-btn" id="logoutBtn" style="width:100%; margin-top:8px; display:none;">Log out</button>
+    </div>
+
+    <div class="settings-section">
+      <span class="settings-label">AI MODEL</span>
+      <select id="modelSelect" class="chat-input" style="font-family:var(--font-mono); font-size:12px;">
+        <option value="__local_ollama__">Local (Ollama) — no key, no internet needed</option>
+        <option value="openrouter/free">Free (auto-router, no credits needed)</option>
+        <option value="anthropic/claude-sonnet-4.5">Claude Sonnet 4.5 (paid)</option>
+        <option value="anthropic/claude-opus-4.1">Claude Opus 4.1 (paid)</option>
+        <option value="openai/gpt-4o">GPT-4o (paid)</option>
+        <option value="google/gemini-2.5-pro">Gemini 2.5 Pro (paid)</option>
+        <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B (paid)</option>
+      </select>
+      <input class="chat-input" id="customModelInput" placeholder="Or type any model ID, e.g. some-model:free" style="margin-top:8px; font-family:var(--font-mono); font-size:11px;" />
+      <div class="footnote" style="margin-top:6px;">Free models are rate-limited (~20/min, 50/day) but cost nothing. Check current :free IDs at openrouter.ai/models.</div>
+      <div class="settings-section" id="localModelSection" style="margin-top:12px; display:none;">
+        <span class="settings-label">LOCAL MODEL NAME</span>
+        <input class="chat-input" id="localModelName" value="llama3.2" style="font-family:var(--font-mono); font-size:12px;" />
+        <div class="footnote" style="margin-top:6px;">Must match a model you've pulled with Ollama (e.g. run "ollama pull llama3.2" in Terminal first). Requires Ollama running locally — see setup steps in chat.</div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <span class="settings-label">OPENROUTER API KEY</span>
+      <div class="input-row" style="margin-top:0;">
+        <input class="chat-input" id="apiKeyInput" type="password" placeholder="sk-or-v1-..." style="font-family:var(--font-mono); font-size:12px;" />
+        <button class="small-btn" id="saveKeyBtn">Set</button>
+      </div>
+      <div class="param-row-inline" style="margin-top:10px;">
+        <span class="param-label" style="text-transform:none; letter-spacing:0;">Remember this key on this device</span>
+        <input type="checkbox" class="param-checkbox" id="rememberKeyToggle" />
+      </div>
+      <div class="footnote" id="keyStatus" style="margin-top:8px;">No key set — Silvi can't respond yet. Kept in memory only, never saved, never sent anywhere but OpenRouter.</div>
+      <div class="footnote" style="margin-top:4px;">If checked, your key is stored in this browser's local storage on this device only — it's plain text there, same as most apps that "remember" a key. Anyone with access to this browser/profile could read it. Leave unchecked to keep it session-only.</div>
+    </div>
+
+    <div class="settings-section">
+      <span class="settings-label">VOICE OUTPUT</span>
+      <select id="voiceSelect" class="chat-input" style="font-family:var(--font-mono); font-size:12px;">
+        <option value="">Loading voices…</option>
+      </select>
+    </div>
+
+    <div class="settings-section">
+      <span class="settings-label">SPEECH RATE</span>
+      <div class="slider-row">
+        <input type="range" id="rateSlider" min="0.5" max="1.8" step="0.05" value="1.0" />
+        <span class="slider-val" id="rateVal">1.0×</span>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <span class="settings-label">SPEECH PITCH</span>
+      <div class="slider-row">
+        <input type="range" id="pitchSlider" min="0.5" max="1.5" step="0.02" value="0.82" />
+        <span class="slider-val" id="pitchVal">0.82</span>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <span class="settings-label">MICROPHONE LANGUAGE / ACCENT</span>
+      <select id="recogLangSelect" class="chat-input" style="font-family:var(--font-mono); font-size:12px;">
+        <option value="en-US">English (US)</option>
+        <option value="en-GB">English (UK)</option>
+        <option value="en-AU">English (Australia)</option>
+        <option value="en-IN">English (India)</option>
+        <option value="en-CA">English (Canada)</option>
+      </select>
+    </div>
+
+    <div class="settings-section">
+      <span class="settings-label">BACKGROUND EFFECT</span>
+      <select id="vantaEffectSelect" class="chat-input" style="font-family:var(--font-mono); font-size:12px;">
+        <option value="waves">Waves</option>
+        <option value="net">Net (particle network)</option>
+        <option value="halo">Halo</option>
+        <option value="fog">Fog</option>
+        <option value="rings">Rings</option>
+        <option value="dots">Dots</option>
+        <option value="topology">Topology</option>
+        <option value="trunk">Trunk</option>
+        <option value="globe">Globe</option>
+        <option value="cells">Cells</option>
+        <option value="birds">Birds</option>
+        <option value="clouds">Clouds</option>
+        <option value="clouds2">Clouds 2</option>
+        <option value="ripple">Ripple</option>
+      </select>
+      <div class="footnote" id="vantaLoadStatus" style="margin-top:6px;">Loaded: Waves</div>
+      <div id="effectParamsContainer" class="effect-params"></div>
+      <button class="small-btn" id="resetEffectParamsBtn" style="margin-top:10px; width:100%;">Reset to defaults</button>
+    </div>
+
+    <div class="settings-section">
+      <span class="settings-label">DISPLAY THEME</span>
+      <div class="theme-row" id="themeRow">
+        <div class="theme-swatch active" data-theme="dark">Dark HUD</div>
+        <div class="theme-swatch" data-theme="light">Light</div>
+        <div class="theme-swatch" data-theme="amber">Amber</div>
+      </div>
+      <div class="theme-row" style="margin-top:8px;">
+        <div class="theme-swatch" data-theme="stealth">Stealth</div>
+        <div class="theme-swatch" data-theme="crimson">Crimson</div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <span class="settings-label">NOTIFICATIONS</span>
+      <button class="small-btn" id="notifPermBtn" style="width:100%;">Enable browser notifications</button>
+      <div class="footnote" id="notifStatus" style="margin-top:8px;">Off — timer will only chime, not alert you if you're on another tab.</div>
+    </div>
+
+    <div class="settings-section">
+      <span class="settings-label">EXPORT / IMPORT</span>
+      <div class="util-btn-row" style="margin-bottom:8px;">
+        <button class="small-btn" id="exportTasksBtn">Export tasks</button>
+        <button class="small-btn" id="importTasksBtn">Import tasks</button>
+        <input type="file" id="importTasksFile" accept=".json" style="display:none;" />
+      </div>
+      <div class="util-btn-row">
+        <button class="small-btn" id="exportChatBtn">Export chat log</button>
+      </div>
+    </div>
+
+    <div class="settings-section" style="margin-bottom:0;">
+      <span class="settings-label">RESET</span>
+      <div class="util-btn-row" style="margin-bottom:8px;">
+        <button class="small-btn" id="resetTasksBtn">Clear task log</button>
+        <button class="small-btn" id="resetChatBtn">Clear chat history</button>
+      </div>
+      <button class="small-btn" id="clearAllDataBtn" style="width:100%; border-color: var(--accent-red); color: var(--accent-red);">Erase all saved data on this device</button>
+      <div class="footnote" style="margin-top:6px;">Removes tasks, notes, countdowns, chat history, saved key, and preferences stored in this browser.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- Persistent storage (localStorage) ----------
+  // Works when this page is opened as a real file/server in your own browser.
+  // Silently falls back to session-only memory if storage is blocked (private
+  // browsing, or Claude.ai's live in-chat artifact sandbox, which disallows it).
+  const STORAGE_PREFIX = 'jarvis:';
+  let storageAvailable = true;
+  try{
+    localStorage.setItem(STORAGE_PREFIX + 'test', '1');
+    localStorage.removeItem(STORAGE_PREFIX + 'test');
+  }catch(e){ storageAvailable = false; }
+
+  function saveData(key, value){
+    if(!storageAvailable) return;
+    try{ localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value)); }catch(e){}
+  }
+  function loadData(key, fallback){
+    if(!storageAvailable) return fallback;
+    try{
+      const raw = localStorage.getItem(STORAGE_PREFIX + key);
+      return raw === null ? fallback : JSON.parse(raw);
+    }catch(e){ return fallback; }
+  }
+  function clearAllSavedData(){
+    if(!storageAvailable) return;
+    Object.keys(localStorage)
+      .filter(k => k.startsWith(STORAGE_PREFIX))
+      .forEach(k => localStorage.removeItem(k));
+  }
+
+  // ---------- Settings modal ----------
+  const settingsBtn = document.getElementById('settingsBtn');
+  const settingsOverlay = document.getElementById('settingsOverlay');
+  const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+  settingsBtn.addEventListener('click', ()=> settingsOverlay.classList.add('open'));
+  closeSettingsBtn.addEventListener('click', ()=> settingsOverlay.classList.remove('open'));
+  settingsOverlay.addEventListener('click', (e)=>{ if(e.target === settingsOverlay) settingsOverlay.classList.remove('open'); });
+
+  // ---------- Theme ----------
+  const THEME_WAVE_COLORS = {
+    dark: 0x2346,
+    light: 0xaee6ea,
+    amber: 0x2a1a08,
+    stealth: 0x141922,
+    crimson: 0x2a0a10,
+  };
+  document.querySelectorAll('.theme-swatch').forEach(sw=>{
+    sw.addEventListener('click', ()=>{
+      document.querySelectorAll('.theme-swatch').forEach(s=>s.classList.remove('active'));
+      sw.classList.add('active');
+      const theme = sw.dataset.theme;
+      if(theme === 'dark') document.body.removeAttribute('data-theme');
+      else document.body.setAttribute('data-theme', theme);
+      if(window.jarvisVantaEffect){
+        const colorAwareEffects = ['waves','net','rings','dots','topology','trunk','globe','ripple'];
+        if(colorAwareEffects.includes(window.jarvisCurrentVantaKey)){
+          window.jarvisVantaEffect.setOptions({ color: THEME_WAVE_COLORS[theme] ?? THEME_WAVE_COLORS.dark });
+        }
+      }
+      saveData('theme', theme);
+    });
+  });
+  // Restore saved theme
+  const savedTheme = loadData('theme', 'dark');
+  if(savedTheme !== 'dark'){
+    document.body.setAttribute('data-theme', savedTheme);
+    document.querySelectorAll('.theme-swatch').forEach(s=>{
+      s.classList.toggle('active', s.dataset.theme === savedTheme);
+    });
+  }
+
+  // ---------- Reset ----------
+  document.getElementById('resetTasksBtn').addEventListener('click', ()=>{
+    tasks = [];
+    renderTasks();
+  });
+  document.getElementById('resetChatBtn').addEventListener('click', ()=>{
+    if(typeof history !== 'undefined'){
+      history.length = 0;
+      saveData('history', history);
+    }
+    const chatLogEl = document.getElementById('chatLog');
+    if(chatLogEl) chatLogEl.innerHTML = '';
+  });
+  document.getElementById('clearAllDataBtn').addEventListener('click', ()=>{
+    if(!confirm('This will erase all saved Silvi data on this device — tasks, notes, countdowns, chat history, saved key, and preferences. This cannot be undone. Continue?')) return;
+    clearAllSavedData();
+    location.reload();
+  });
+
+  // ---------- Clock ----------
+  const clockEl = document.getElementById('clock');
+  const dateEl = document.getElementById('datestr');
+  const uptimeEl = document.getElementById('uptime');
+  const startTime = Date.now();
+
+  function pad(n){ return n.toString().padStart(2,'0'); }
+  function tick(){
+    const now = new Date();
+    clockEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    dateEl.textContent = now.toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+    const up = Math.floor((Date.now() - startTime)/1000);
+    uptimeEl.textContent = `${pad(Math.floor(up/3600))}:${pad(Math.floor((up%3600)/60))}:${pad(up%60)}`;
+  }
+  tick(); setInterval(tick, 1000);
+
+  // ---------- Toggles ----------
+  document.querySelectorAll('.toggle').forEach(t=>{
+    t.addEventListener('click', ()=> t.classList.toggle('on'));
+  });
+
+  // ---------- Tasks ----------
+  let tasks = loadData('tasks', [
+    { text: 'Calibrate suit diagnostics', done: false },
+    { text: 'Review overnight logs', done: true },
+  ]);
+  const taskListEl = document.getElementById('taskList');
+  function renderTasks(){
+    taskListEl.innerHTML = '';
+    tasks.forEach((t, i)=>{
+      const row = document.createElement('div');
+      row.className = 'task-item';
+      row.innerHTML = `<div class="task-check ${t.done?'done':''}"></div><div class="task-text ${t.done?'done':''}">${t.text}</div>`;
+      row.querySelector('.task-check').addEventListener('click', ()=>{ tasks[i].done = !tasks[i].done; renderTasks(); });
+      taskListEl.appendChild(row);
+    });
+    saveData('tasks', tasks);
+  }
+  renderTasks();
+  document.getElementById('taskAddBtn').addEventListener('click', addTask);
+  document.getElementById('taskInput').addEventListener('keydown', e=>{ if(e.key==='Enter') addTask(); });
+  function addTask(){
+    const input = document.getElementById('taskInput');
+    const val = input.value.trim();
+    if(!val) return;
+    tasks.push({ text: val, done:false });
+    input.value = '';
+    renderTasks();
+  }
+
+  // ---------- Core visual state ----------
+  const coreStatusText = document.getElementById('coreStatusText');
+  const ringOuter = document.getElementById('ringOuter');
+  const ringMid = document.getElementById('ringMid');
+  const coreCenter = document.getElementById('coreCenter');
+  let coreState = 'idle'; // idle | listening | thinking | speaking
+
+  let pulsePhase = 0;
+  function animateCore(){
+    pulsePhase += 0.06;
+    let speed = coreState === 'idle' ? 1 : coreState === 'listening' ? 2.6 : coreState === 'speaking' ? 3.4 : 1.8;
+    const s = Math.sin(pulsePhase * speed);
+    const scale = 1 + s * (coreState === 'idle' ? 0.03 : 0.11);
+    coreCenter.setAttribute('r', 10 * scale);
+    ringMid.setAttribute('r', 44 + s * (coreState === 'idle' ? 1 : 5));
+    let color = 'var(--accent-cyan)';
+    if(coreState === 'listening') color = 'var(--accent-amber)';
+    if(coreState === 'thinking') color = 'var(--accent-cyan)';
+    coreCenter.setAttribute('fill', color);
+    ringMid.setAttribute('stroke', color);
+    ringOuter.setAttribute('stroke', color);
+    ringOuter.style.animation = '';
+    requestAnimationFrame(animateCore);
+  }
+  animateCore();
+
+  function setCoreState(state){
+    coreState = state;
+    const labels = { idle:'STANDING BY', listening:'LISTENING…', thinking:'PROCESSING…', speaking:'RESPONDING…' };
+    coreStatusText.textContent = labels[state] || 'STANDING BY';
+  }
+
+  // ---------- Chat / Claude API ----------
+  const chatLog = document.getElementById('chatLog');
+  const chatInput = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const micBtn = document.getElementById('micBtn');
+
+  // ---------- Multi-chat data model ----------
+  // `chats` holds every conversation thread. `history` always points to the
+  // ACTIVE chat's messages array (by reference) so the rest of the send/receive
+  // code below can keep using `history` exactly as before.
+  let chats = {};
+  let activeChatId = null;
+  let history = [];
+  let isGuestMode = true;   // becomes false once a real account is signed in
+  let currentUser = null;   // Firebase user object, if any
+
+  function migrateOldSingleHistory(){
+    // Backward-compat: earlier versions of this file stored one flat 'history' array.
+    // If that's all we find, wrap it into a single named chat instead of losing it.
+    const legacy = loadData('history', null);
+    if(legacy && legacy.length){
+      const id = 'chat_' + Date.now();
+      chats[id] = { id, title: 'Chat 1', messages: legacy };
+      activeChatId = id;
+      saveData('chats', chats);
+      saveData('activeChatId', activeChatId);
+      saveData('history', null); // clear the old key so this doesn't re-run
+    }
+  }
+
+  function ensureAtLeastOneChat(){
+    if(Object.keys(chats).length === 0){
+      const id = 'chat_' + Date.now();
+      chats[id] = { id, title: 'New Chat', messages: [] };
+      activeChatId = id;
+    }
+    if(!activeChatId || !chats[activeChatId]){
+      activeChatId = Object.keys(chats)[0];
+    }
+  }
+
+  function loadChatsFromLocal(){
+    chats = loadData('chats', {});
+    activeChatId = loadData('activeChatId', null);
+    if(Object.keys(chats).length === 0) migrateOldSingleHistory();
+    ensureAtLeastOneChat();
+    history = chats[activeChatId].messages;
+  }
+
+  function persistActiveChat(){
+    if(!isGuestMode && window.jarvisDb && currentUser){
+      window.jarvisDb.collection('users').doc(currentUser.uid)
+        .collection('chats').doc(activeChatId)
+        .set(chats[activeChatId])
+        .catch(err => console.error('Firestore save error:', err));
+    }
+    saveData('chats', chats);
+    saveData('activeChatId', activeChatId);
+  }
+
+  function renderChatSwitcher(){
+    const list = document.getElementById('chatSwitcherList');
+    if(!list) return;
+    list.innerHTML = '';
+    Object.values(chats)
+      .sort((a,b) => (a.id > b.id ? 1 : -1))
+      .forEach(chat=>{
+        const tab = document.createElement('div');
+        tab.className = 'chat-tab' + (chat.id === activeChatId ? ' active' : '');
+        tab.innerHTML = `<span class="chat-tab-title">${chat.title}</span><span class="chat-tab-close">✕</span>`;
+        tab.querySelector('.chat-tab-title').addEventListener('click', ()=> switchToChat(chat.id));
+        tab.querySelector('.chat-tab-close').addEventListener('click', (e)=>{
+          e.stopPropagation();
+          deleteChat(chat.id);
+        });
+        list.appendChild(tab);
+      });
+  }
+
+  function loadActiveChatIntoUI(){
+    chatLog.innerHTML = '';
+    history = chats[activeChatId].messages;
+    history.forEach(h=>{
+      const { text, images } = parseMessageContent(h.content);
+      addMessage(h.role === 'user' ? 'user' : 'ai', text, images);
+    });
+    renderChatSwitcher();
+  }
+
+  function switchToChat(id){
+    if(!chats[id]) return;
+    activeChatId = id;
+    saveData('activeChatId', activeChatId);
+    loadActiveChatIntoUI();
+  }
+
+  function createNewChat(){
+    const id = 'chat_' + Date.now();
+    chats[id] = { id, title: 'New Chat', messages: [] };
+    activeChatId = id;
+    persistActiveChat();
+    loadActiveChatIntoUI();
+  }
+
+  function deleteChat(id){
+    if(Object.keys(chats).length <= 1){
+      // Don't allow deleting the last remaining chat — clear it instead.
+      chats[id].messages = [];
+      chats[id].title = 'New Chat';
+      persistActiveChat();
+      if(id === activeChatId) loadActiveChatIntoUI();
+      return;
+    }
+    if(!confirm('Delete this chat? This cannot be undone.')) return;
+    delete chats[id];
+    if(!isGuestMode && window.jarvisDb && currentUser){
+      window.jarvisDb.collection('users').doc(currentUser.uid).collection('chats').doc(id).delete().catch(()=>{});
+    }
+    if(id === activeChatId){
+      activeChatId = Object.keys(chats)[0];
+    }
+    saveData('chats', chats);
+    saveData('activeChatId', activeChatId);
+    loadActiveChatIntoUI();
+  }
+
+  function maybeAutoTitleChat(userText){
+    const chat = chats[activeChatId];
+    if(chat.title === 'New Chat' && userText.trim()){
+      chat.title = userText.trim().slice(0, 32) + (userText.length > 32 ? '…' : '');
+      renderChatSwitcher();
+    }
+  }
+
+  document.getElementById('newChatBtn').addEventListener('click', createNewChat);
+
+  let apiKey = '';
+
+  const SYSTEM_PROMPT = `You are S.I.L.V.I., a poised, dry-witted AI assistant in the style of Tony Stark's assistant. Address the user as "sir" or "boss" sparingly, not every line. Keep replies concise (2-4 sentences unless asked for detail), composed, occasionally wry, always genuinely helpful and precise. Never break character.`;
+
+  const apiKeyInput = document.getElementById('apiKeyInput');
+  const modelSelect = document.getElementById('modelSelect');
+  const customModelInputEl = document.getElementById('customModelInput');
+  const keyStatus = document.getElementById('keyStatus');
+  const linkStatus = document.getElementById('linkStatus');
+  const rememberKeyToggle = document.getElementById('rememberKeyToggle');
+
+  modelSelect.value = loadData('modelSelect', modelSelect.value);
+  customModelInputEl.value = loadData('customModel', '');
+
+  const localModelSection = document.getElementById('localModelSection');
+  const localModelNameEl = document.getElementById('localModelName');
+  localModelNameEl.value = loadData('localModelName', 'llama3.2');
+  localModelNameEl.addEventListener('input', ()=> saveData('localModelName', localModelNameEl.value));
+
+  function updateLocalModelVisibility(){
+    const isLocal = modelSelect.value === '__local_ollama__';
+    localModelSection.style.display = isLocal ? 'block' : 'none';
+    if(isLocal){
+      keyStatus.textContent = 'No key needed — using a local model via Ollama on this device.';
+      linkStatus.textContent = 'LOCAL (OLLAMA)';
+      linkStatus.style.color = 'var(--accent-cyan)';
+    }
+  }
+  updateLocalModelVisibility();
+
+  modelSelect.addEventListener('change', ()=>{
+    saveData('modelSelect', modelSelect.value);
+    updateLocalModelVisibility();
+  });
+  customModelInputEl.addEventListener('input', ()=> saveData('customModel', customModelInputEl.value));
+
+  // If a key was previously saved (and "remember" was checked), load it silently.
+  const savedApiKey = loadData('apiKey', '');
+  if(savedApiKey){
+    apiKey = savedApiKey;
+    if(rememberKeyToggle) rememberKeyToggle.checked = true;
+    apiKeyInput.placeholder = 'Saved key loaded from this device ●●●●●●●●';
+    keyStatus.textContent = 'Using a key saved on this device.';
+    linkStatus.textContent = 'OPENROUTER';
+    linkStatus.style.color = 'var(--accent-cyan)';
+  }
+
+  document.getElementById('saveKeyBtn').addEventListener('click', ()=>{
+    const val = apiKeyInput.value.trim();
+    if(!val){ return; }
+    apiKey = val;
+    apiKeyInput.value = '';
+    apiKeyInput.placeholder = 'Key set for this session ●●●●●●●●';
+    if(rememberKeyToggle && rememberKeyToggle.checked){
+      saveData('apiKey', apiKey);
+      keyStatus.textContent = 'Key set and saved on this device — persists across reloads.';
+    } else {
+      keyStatus.textContent = 'Key set for this session (memory only — cleared on reload).';
+    }
+    linkStatus.textContent = 'OPENROUTER';
+    linkStatus.style.color = 'var(--accent-cyan)';
+  });
+  if(rememberKeyToggle){
+    rememberKeyToggle.addEventListener('change', ()=>{
+      if(rememberKeyToggle.checked && apiKey){
+        saveData('apiKey', apiKey);
+      } else {
+        saveData('apiKey', '');
+      }
+    });
+  }
+
+  // ---------- Attachments ----------
+  let pendingAttachments = []; // { type:'image'|'text', name, dataUrl?, textContent? }
+  const attachmentStrip = document.getElementById('attachmentStrip');
+  const fileInput = document.getElementById('fileInput');
+  const attachBtn = document.getElementById('attachBtn');
+
+  attachBtn.addEventListener('click', ()=> fileInput.click());
+
+  function renderAttachmentChips(){
+    attachmentStrip.innerHTML = '';
+    pendingAttachments.forEach((att, i)=>{
+      const chip = document.createElement('div');
+      chip.className = 'attach-chip';
+      if(att.type === 'image'){
+        chip.innerHTML = `<img src="${att.dataUrl}" alt="" /><span class="attach-chip-name">${att.name}</span><button class="attach-chip-remove">✕</button>`;
+      } else {
+        chip.innerHTML = `<span>📄</span><span class="attach-chip-name">${att.name}</span><button class="attach-chip-remove">✕</button>`;
+      }
+      chip.querySelector('.attach-chip-remove').addEventListener('click', ()=>{
+        pendingAttachments.splice(i, 1);
+        renderAttachmentChips();
+      });
+      attachmentStrip.appendChild(chip);
+    });
+  }
+
+  // Resize/compress images client-side before base64-encoding them, so they don't
+  // bloat the message payload or blow past localStorage's storage limit.
+  function resizeImageFile(file){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = (e)=>{
+        const img = new Image();
+        img.onload = ()=>{
+          const MAX_DIM = 1024;
+          let { width, height } = img;
+          if(width > MAX_DIM || height > MAX_DIM){
+            const scale = MAX_DIM / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function readTextFile(file){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = (e)=>{
+        let text = e.target.result;
+        const MAX_CHARS = 15000;
+        if(text.length > MAX_CHARS){
+          text = text.slice(0, MAX_CHARS) + `\n\n[...truncated, file was ${text.length} characters]`;
+        }
+        resolve(text);
+      };
+      reader.onerror = reject;
+      reader.readAsText(file);
+    });
+  }
+
+  const TEXT_EXTENSIONS = ['.txt','.md','.json','.csv','.js','.py','.html','.css','.log'];
+
+  fileInput.addEventListener('change', async ()=>{
+    const files = Array.from(fileInput.files || []);
+    for(const file of files){
+      try{
+        if(file.type.startsWith('image/')){
+          const dataUrl = await resizeImageFile(file);
+          pendingAttachments.push({ type:'image', name: file.name, dataUrl });
+        } else if(file.type.startsWith('text/') || TEXT_EXTENSIONS.some(ext => file.name.toLowerCase().endsWith(ext))){
+          const textContent = await readTextFile(file);
+          pendingAttachments.push({ type:'text', name: file.name, textContent });
+        } else {
+          addMessage('ai', `I can't read "${file.name}" — I only support images and plain-text-ish files (.txt, .md, .json, .csv, .js, .py, .html, .css, .log). PDFs and Word docs aren't parsed here.`);
+        }
+      }catch(err){
+        console.error('Attachment read error:', err);
+        addMessage('ai', `Something went wrong reading "${file.name}".`);
+      }
+    }
+    renderAttachmentChips();
+    fileInput.value = '';
+  });
+
+  function addMessage(role, text, images){
+    const div = document.createElement('div');
+    div.className = 'msg ' + (role === 'user' ? 'user' : 'ai');
+    const meta = document.createElement('div');
+    meta.className = 'msg-meta';
+    meta.textContent = role === 'user' ? 'YOU' : 'SILVI';
+    div.appendChild(meta);
+    const body = document.createElement('div');
+    body.textContent = text;
+    div.appendChild(body);
+    if(images && images.length){
+      const imgWrap = document.createElement('div');
+      imgWrap.className = 'msg-images';
+      images.forEach(src=>{
+        const img = document.createElement('img');
+        img.src = src;
+        img.addEventListener('click', ()=> window.open(src, '_blank'));
+        imgWrap.appendChild(img);
+      });
+      div.appendChild(imgWrap);
+    }
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+    return div;
+  }
+
+  // Pulls the display text and any image URLs out of a history entry,
+  // whether it's a plain string (old format) or a multimodal content array.
+  function parseMessageContent(content){
+    if(typeof content === 'string') return { text: content, images: [] };
+    if(Array.isArray(content)){
+      const textPart = content.find(p => p.type === 'text');
+      const images = content.filter(p => p.type === 'image_url').map(p => p.image_url.url);
+      return { text: textPart ? textPart.text : '', images };
+    }
+    return { text: String(content ?? ''), images: [] };
+  }
+
+  // Load whichever chats exist (local, and Firestore once signed in) and show the active one.
+  loadChatsFromLocal();
+  loadActiveChatIntoUI();
+
+  async function sendToJarvis(userText){
+    if(!userText.trim() && pendingAttachments.length === 0) return;
+
+    const isLocalModel = modelSelect.value === '__local_ollama__';
+
+    if(!apiKey && !isLocalModel){
+      addMessage('ai', "I don't have an API key yet — paste your OpenRouter key above and hit Set, then try again.");
+      return;
+    }
+
+    // Only use voice output when the user is actively using the Speak button.
+    // Typed messages stay text-only.
+    const speakResponse = conversationMode;
+
+    const imageAttachments = pendingAttachments.filter(a => a.type === 'image');
+    const textAttachments = pendingAttachments.filter(a => a.type === 'text');
+
+    let combinedText = userText;
+    textAttachments.forEach(a=>{
+      combinedText += `\n\n[Attached file: ${a.name}]\n${a.textContent}`;
+    });
+    if(!combinedText.trim()) combinedText = '(see attached image)';
+
+    if(isLocalModel && imageAttachments.length){
+      addMessage('ai', "Local models through Ollama don't support image attachments in this setup — try a text-only message, or switch to a vision-capable OpenRouter model for images.");
+      return;
+    }
+
+    let messageContent;
+    if(imageAttachments.length){
+      messageContent = [
+        { type:'text', text: combinedText },
+        ...imageAttachments.map(a => ({ type:'image_url', image_url:{ url: a.dataUrl } }))
+      ];
+    } else {
+      messageContent = combinedText;
+    }
+
+    maybeAutoTitleChat(userText);
+    addMessage('user', userText || '(see attached)', imageAttachments.map(a => a.dataUrl));
+    history.push({ role:'user', content: messageContent });
+    persistActiveChat();
+    chatInput.value = '';
+    pendingAttachments = [];
+    renderAttachmentChips();
+    setCoreState('thinking');
+
+    try{
+      const fetchUrl = isLocalModel
+        ? "http://localhost:11434/v1/chat/completions"
+        : "https://openrouter.ai/api/v1/chat/completions";
+
+      const fetchHeaders = isLocalModel
+        ? { "Content-Type": "application/json" }
+        : { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` };
+
+      const fetchModel = isLocalModel
+        ? (localModelNameEl.value.trim() || 'llama3.2')
+        : (document.getElementById('customModelInput').value.trim() || modelSelect.value);
+
+      const response = await fetch(fetchUrl, {
+        method: "POST",
+        headers: fetchHeaders,
+        body: JSON.stringify({
+          model: fetchModel,
+          max_tokens: 1000,
+          messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...history]
+        })
+      });
+
+      if(!response.ok){
+        let detail = '';
+        try{ const errJson = await response.json(); detail = errJson?.error?.message || JSON.stringify(errJson); }
+        catch(e){ detail = await response.text(); }
+        throw new Error(`HTTP ${response.status}: ${detail}`);
+      }
+
+      const data = await response.json();
+      const reply = data?.choices?.[0]?.message?.content || "Apologies, I seem to have lost my train of thought.";
+      history.push({ role:'assistant', content: reply });
+      persistActiveChat();
+      addMessage('ai', reply);
+
+      // Never speak typed/chat responses. Voice output is reserved for
+      // requests that were started through the Speak button.
+      if(speakResponse) speak(reply);
+      else setCoreState('idle');
+    }catch(err){
+      console.error('JARVIS API error:', err);
+      addMessage('ai', `[DIAGNOSTIC] ${err.message || err}`);
+      setCoreState('idle');
+      if(conversationMode && voiceSupported && !recognizing){
+        setTimeout(()=>{ if(conversationMode) try{ recognition.start(); }catch(e){} }, 500);
+      }
+    }
+  }
+
+  sendBtn.addEventListener('click', ()=> sendToJarvis(chatInput.value));
+  chatInput.addEventListener('keydown', e=>{ if(e.key==='Enter') sendToJarvis(chatInput.value); });
+
+  // ---------- Voice output ----------
+  const synthSupported = 'speechSynthesis' in window;
+  document.getElementById('synthSupport').textContent = synthSupported ? 'AVAILABLE' : 'UNSUPPORTED';
+  document.getElementById('synthSupport').style.color = synthSupported ? 'var(--accent-cyan)' : 'var(--accent-red)';
+
+  let speechRate = loadData('speechRate', 1.0);
+  let speechPitch = loadData('speechPitch', 0.82);
+  const rateSlider = document.getElementById('rateSlider');
+  const pitchSlider = document.getElementById('pitchSlider');
+  const rateVal = document.getElementById('rateVal');
+  const pitchVal = document.getElementById('pitchVal');
+  rateSlider.value = speechRate;
+  pitchSlider.value = speechPitch;
+  rateVal.textContent = speechRate.toFixed(2) + '×';
+  pitchVal.textContent = speechPitch.toFixed(2);
+  rateSlider.addEventListener('input', ()=>{ speechRate = parseFloat(rateSlider.value); rateVal.textContent = speechRate.toFixed(2) + '×'; saveData('speechRate', speechRate); });
+  pitchSlider.addEventListener('input', ()=>{ speechPitch = parseFloat(pitchSlider.value); pitchVal.textContent = speechPitch.toFixed(2); saveData('speechPitch', speechPitch); });
+
+  function speak(text){
+    if(!synthSupported){
+      setCoreState('idle');
+      if(conversationMode && voiceSupported && !recognizing){
+        setTimeout(()=>{ if(conversationMode) try{ recognition.start(); }catch(e){} }, 300);
+      }
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = speechRate;
+    utter.pitch = speechPitch;
+    if(selectedVoice) utter.voice = selectedVoice;
+    utter.onstart = ()=> setCoreState('speaking');
+    utter.onend = ()=>{
+      setCoreState('idle');
+      if(conversationMode && voiceSupported && !recognizing){
+        setTimeout(()=>{ if(conversationMode) try{ recognition.start(); }catch(e){} }, 300);
+      }
+    };
+    utter.onerror = ()=> setCoreState('idle');
+    window.speechSynthesis.speak(utter);
+  }
+
+  // ---------- Voice selection (aim for a "Silvi" British-accented voice) ----------
+  let selectedVoice = null;
+  const voiceSelect = document.getElementById('voiceSelect');
+
+  function scoreVoice(v){
+    let score = 0;
+    if(/en-GB/i.test(v.lang)) score += 10;
+    if(/daniel|george|arthur|ryan|male|uk english male/i.test(v.name)) score += 6;
+    if(/en-AU|en-IE|en-ZA/i.test(v.lang)) score += 3; // other clipped English accents as fallback
+    if(/en-US/i.test(v.lang)) score -= 2;
+    if(/female|zira|samantha|karen|victoria/i.test(v.name)) score -= 4;
+    return score;
+  }
+
+  function populateVoices(){
+    const voices = window.speechSynthesis.getVoices();
+    if(!voices.length) return;
+    const englishVoices = voices.filter(v => /^en/i.test(v.lang));
+    const pool = englishVoices.length ? englishVoices : voices;
+    const ranked = [...pool].sort((a,b) => scoreVoice(b) - scoreVoice(a));
+
+    voiceSelect.innerHTML = '';
+    ranked.forEach((v, i) => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name} (${v.lang})`;
+      voiceSelect.appendChild(opt);
+    });
+
+    const savedVoiceName = loadData('voiceName', null);
+    const savedMatch = savedVoiceName ? ranked.find(v => v.name === savedVoiceName) : null;
+    selectedVoice = savedMatch || ranked[0] || null;
+    if(selectedVoice) voiceSelect.value = selectedVoice.name;
+  }
+
+  if(synthSupported){
+    populateVoices();
+    window.speechSynthesis.onvoiceschanged = populateVoices;
+  }
+
+  voiceSelect.addEventListener('change', ()=>{
+    const voices = window.speechSynthesis.getVoices();
+    selectedVoice = voices.find(v => v.name === voiceSelect.value) || null;
+    if(selectedVoice) saveData('voiceName', selectedVoice.name);
+  });
+
+  // ---------- Voice input ----------
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const voiceSupported = !!SpeechRecognition;
+  document.getElementById('voiceSupport').textContent = voiceSupported ? 'AVAILABLE' : 'UNSUPPORTED';
+  document.getElementById('voiceSupport').style.color = voiceSupported ? 'var(--accent-cyan)' : 'var(--accent-red)';
+
+  let recognizing = false;
+  let recognition = null;
+  let conversationMode = false;
+  let stoppingManually = false;
+
+  function updateMicUI(){
+    if(conversationMode){
+      micBtn.title = 'Hands-free mode ON — click to stop';
+      micBtn.style.borderColor = 'var(--accent-cyan)';
+    } else {
+      micBtn.title = 'Voice input (click to start hands-free conversation)';
+      micBtn.style.borderColor = '';
+    }
+  }
+
+  if(voiceSupported){
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = loadData('recogLang', 'en-US');
+
+    const recogLangSelect = document.getElementById('recogLangSelect');
+    recogLangSelect.value = recognition.lang;
+    recogLangSelect.addEventListener('change', ()=>{
+      recognition.lang = recogLangSelect.value;
+      saveData('recogLang', recogLangSelect.value);
+    });
+
+    recognition.onstart = ()=>{
+      recognizing = true;
+      micBtn.classList.add('mic-active');
+      setCoreState('listening');
+    };
+    recognition.onend = ()=>{
+      recognizing = false;
+      micBtn.classList.remove('mic-active');
+      if(coreState === 'listening') setCoreState('idle');
+      // if hands-free is on and we didn't stop deliberately or capture speech,
+      // this fires from a silence timeout — try listening again shortly.
+      if(conversationMode && !stoppingManually && coreState !== 'thinking' && coreState !== 'speaking'){
+        setTimeout(()=>{ if(conversationMode) try{ recognition.start(); }catch(e){} }, 400);
+      }
+      stoppingManually = false;
+    };
+    recognition.onerror = (e)=>{
+      recognizing = false;
+      micBtn.classList.remove('mic-active');
+      setCoreState('idle');
+      // 'no-speech' and similar are expected in hands-free mode — let onend handle the retry.
+    };
+    recognition.onresult = (e)=>{
+      const transcript = e.results[0][0].transcript;
+      sendToJarvis(transcript);
+    };
+
+    micBtn.addEventListener('click', ()=>{
+      if(conversationMode){
+        conversationMode = false;
+        stoppingManually = true;
+        if(recognizing) recognition.stop();
+        window.speechSynthesis.cancel();
+        updateMicUI();
+        return;
+      }
+      conversationMode = true;
+      updateMicUI();
+      try{ recognition.start(); }catch(err){}
+    });
+    updateMicUI();
+  } else {
+    micBtn.disabled = true;
+    micBtn.title = 'Voice input not supported in this browser';
+  }
+
+  // ---------- Utilities: tabs ----------
+  document.getElementById('utilTabSelect').addEventListener('change', (e)=>{
+    document.querySelectorAll('.util-panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById('tab-' + e.target.value).classList.add('active');
+  });
+
+  // ---------- Utilities: Timer ----------
+  const timerReadout = document.getElementById('timerReadout');
+  const timerMin = document.getElementById('timerMin');
+  const timerSec = document.getElementById('timerSec');
+  const timerStartBtn = document.getElementById('timerStartBtn');
+  const timerResetBtn = document.getElementById('timerResetBtn');
+  let timerRemaining = 300; // seconds
+  let timerInterval = null;
+  let timerRunning = false;
+
+  function fmtMMSS(totalSeconds){
+    const m = Math.floor(totalSeconds/60);
+    const s = Math.floor(totalSeconds%60);
+    return `${pad(m)}:${pad(s)}`;
+  }
+  function updateTimerReadout(){ timerReadout.textContent = fmtMMSS(Math.max(0,timerRemaining)); }
+  updateTimerReadout();
+
+  function playChime(){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [880, 1108, 1318].forEach((freq, i)=>{
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + i*0.18);
+        gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + i*0.18 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i*0.18 + 0.5);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i*0.18);
+        osc.stop(ctx.currentTime + i*0.18 + 0.5);
+      });
+    }catch(e){}
+  }
+
+  timerStartBtn.addEventListener('click', ()=>{
+    if(timerRunning){
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerStartBtn.textContent = 'Resume';
+      return;
+    }
+    if(timerRemaining <= 0){
+      timerRemaining = (parseInt(timerMin.value)||0)*60 + (parseInt(timerSec.value)||0);
+    }
+    if(timerRemaining <= 0) return;
+    timerRunning = true;
+    timerStartBtn.textContent = 'Pause';
+    timerInterval = setInterval(()=>{
+      timerRemaining--;
+      updateTimerReadout();
+      if(timerRemaining <= 0){
+        clearInterval(timerInterval);
+        timerRunning = false;
+        timerStartBtn.textContent = 'Start';
+        timerReadout.style.color = 'var(--accent-amber)';
+        playChime();
+        addMessage('ai', "Timer's up, sir.");
+        speak("Timer's up.");
+        notifyIfEnabled('S.I.L.V.I.', "Timer's up, sir.");
+        setTimeout(()=>{ timerReadout.style.color = ''; }, 4000);
+      }
+    }, 1000);
+  });
+
+  timerResetBtn.addEventListener('click', ()=>{
+    clearInterval(timerInterval);
+    timerRunning = false;
+    timerStartBtn.textContent = 'Start';
+    timerRemaining = (parseInt(timerMin.value)||0)*60 + (parseInt(timerSec.value)||0);
+    updateTimerReadout();
+  });
+  [timerMin, timerSec].forEach(el => el.addEventListener('change', ()=>{
+    if(!timerRunning){
+      timerRemaining = (parseInt(timerMin.value)||0)*60 + (parseInt(timerSec.value)||0);
+      updateTimerReadout();
+    }
+  }));
+
+  // ---------- Utilities: Stopwatch ----------
+  const stopwatchReadout = document.getElementById('stopwatchReadout');
+  const swStartBtn = document.getElementById('swStartBtn');
+  const swLapBtn = document.getElementById('swLapBtn');
+  const swResetBtn = document.getElementById('swResetBtn');
+  const lapList = document.getElementById('lapList');
+  let swElapsedMs = 0;
+  let swStartedAt = 0;
+  let swInterval = null;
+  let swRunning = false;
+  let laps = [];
+
+  function fmtStopwatch(ms){
+    const m = Math.floor(ms/60000);
+    const s = Math.floor((ms%60000)/1000);
+    const t = Math.floor((ms%1000)/100);
+    return `${pad(m)}:${pad(s)}.${t}`;
+  }
+
+  swStartBtn.addEventListener('click', ()=>{
+    if(swRunning){
+      clearInterval(swInterval);
+      swElapsedMs += Date.now() - swStartedAt;
+      stopwatchReadout.textContent = fmtStopwatch(swElapsedMs);
+      swRunning = false;
+      swStartBtn.textContent = 'Start';
+      return;
+    }
+    swStartedAt = Date.now();
+    swRunning = true;
+    swStartBtn.textContent = 'Pause';
+    swInterval = setInterval(()=>{
+      stopwatchReadout.textContent = fmtStopwatch(swElapsedMs + (Date.now() - swStartedAt));
+    }, 100);
+  });
+
+  swLapBtn.addEventListener('click', ()=>{
+    if(!swRunning) return;
+    const current = swElapsedMs + (Date.now() - swStartedAt);
+    laps.unshift(current);
+    lapList.innerHTML = '';
+    laps.forEach((l, i)=>{
+      const row = document.createElement('div');
+      row.className = 'lap-row';
+      row.innerHTML = `<span>Lap ${laps.length - i}</span><span>${fmtStopwatch(l)}</span>`;
+      lapList.appendChild(row);
+    });
+  });
+
+  swResetBtn.addEventListener('click', ()=>{
+    clearInterval(swInterval);
+    swRunning = false;
+    swElapsedMs = 0;
+    laps = [];
+    lapList.innerHTML = '';
+    swStartBtn.textContent = 'Start';
+    stopwatchReadout.textContent = '00:00.0';
+  });
+
+  // ---------- Utilities: World Clock ----------
+  const wcList = document.getElementById('wcList');
+  const wcSearchInput = document.getElementById('wcSearchInput');
+  const wcSuggestions = document.getElementById('wcSuggestions');
+  let wcCities = [
+    { tz: 'Europe/London', label: 'London' },
+    { tz: 'Asia/Tokyo', label: 'Tokyo' },
+  ];
+
+  // Build the fullest available list of city/timezone identifiers the browser knows about.
+  // Modern browsers expose the whole IANA tz database via Intl.supportedValuesOf.
+  let ALL_ZONES = [];
+  try{
+    if(typeof Intl.supportedValuesOf === 'function'){
+      ALL_ZONES = Intl.supportedValuesOf('timeZone');
+    }
+  }catch(e){}
+  if(!ALL_ZONES.length){
+    // Fallback for older browsers: a broad curated list covering major cities per region.
+    ALL_ZONES = [
+      'America/Los_Angeles','America/Denver','America/Chicago','America/New_York','America/Anchorage',
+      'America/Toronto','America/Vancouver','America/Mexico_City','America/Bogota','America/Lima',
+      'America/Sao_Paulo','America/Buenos_Aires','America/Santiago',
+      'Europe/London','Europe/Dublin','Europe/Lisbon','Europe/Madrid','Europe/Paris','Europe/Brussels',
+      'Europe/Amsterdam','Europe/Berlin','Europe/Zurich','Europe/Rome','Europe/Vienna','Europe/Prague',
+      'Europe/Warsaw','Europe/Stockholm','Europe/Oslo','Europe/Copenhagen','Europe/Helsinki',
+      'Europe/Athens','Europe/Istanbul','Europe/Moscow','Europe/Kiev',
+      'Africa/Cairo','Africa/Lagos','Africa/Nairobi','Africa/Johannesburg','Africa/Casablanca',
+      'Asia/Dubai','Asia/Riyadh','Asia/Tehran','Asia/Karachi','Asia/Kolkata','Asia/Dhaka',
+      'Asia/Bangkok','Asia/Jakarta','Asia/Singapore','Asia/Kuala_Lumpur','Asia/Manila',
+      'Asia/Hong_Kong','Asia/Shanghai','Asia/Taipei','Asia/Seoul','Asia/Tokyo','Asia/Vladivostok',
+      'Australia/Perth','Australia/Adelaide','Australia/Sydney','Australia/Brisbane','Australia/Melbourne',
+      'Pacific/Auckland','Pacific/Fiji','Pacific/Honolulu'
+    ];
+  }
+
+  function zoneToLabel(tz){
+    const parts = tz.split('/');
+    const city = parts[parts.length - 1].replace(/_/g, ' ');
+    const region = parts.length > 1 ? parts.slice(0, -1).join('/').replace(/_/g,' ') : '';
+    return { city, region };
+  }
+
+  // Many well-known cities share a timezone with a larger reference city and have no
+  // IANA zone of their own (e.g. Seattle uses America/Los_Angeles). This alias list lets
+  // those cities still be found by name while pointing at the correct real zone.
+  const CITY_ALIASES = [
+    { city:'Seattle', region:'Pacific Time (US)', tz:'America/Los_Angeles' },
+    { city:'San Francisco', region:'Pacific Time (US)', tz:'America/Los_Angeles' },
+    { city:'San Diego', region:'Pacific Time (US)', tz:'America/Los_Angeles' },
+    { city:'Portland', region:'Pacific Time (US)', tz:'America/Los_Angeles' },
+    { city:'Las Vegas', region:'Pacific Time (US)', tz:'America/Los_Angeles' },
+    { city:'Sacramento', region:'Pacific Time (US)', tz:'America/Los_Angeles' },
+    { city:'Vancouver', region:'Pacific Time (Canada)', tz:'America/Vancouver' },
+    { city:'Austin', region:'Central Time (US)', tz:'America/Chicago' },
+    { city:'Houston', region:'Central Time (US)', tz:'America/Chicago' },
+    { city:'Dallas', region:'Central Time (US)', tz:'America/Chicago' },
+    { city:'Nashville', region:'Central Time (US)', tz:'America/Chicago' },
+    { city:'Minneapolis', region:'Central Time (US)', tz:'America/Chicago' },
+    { city:'New Orleans', region:'Central Time (US)', tz:'America/Chicago' },
+    { city:'Boston', region:'Eastern Time (US)', tz:'America/New_York' },
+    { city:'Washington DC', region:'Eastern Time (US)', tz:'America/New_York' },
+    { city:'Miami', region:'Eastern Time (US)', tz:'America/New_York' },
+    { city:'Atlanta', region:'Eastern Time (US)', tz:'America/New_York' },
+    { city:'Philadelphia', region:'Eastern Time (US)', tz:'America/New_York' },
+    { city:'Detroit', region:'Eastern Time (US)', tz:'America/New_York' },
+    { city:'Orlando', region:'Eastern Time (US)', tz:'America/New_York' },
+    { city:'Manchester', region:'UK', tz:'Europe/London' },
+    { city:'Birmingham', region:'UK', tz:'Europe/London' },
+    { city:'Edinburgh', region:'UK', tz:'Europe/London' },
+    { city:'Glasgow', region:'UK', tz:'Europe/London' },
+    { city:'Liverpool', region:'UK', tz:'Europe/London' },
+    { city:'Munich', region:'Germany', tz:'Europe/Berlin' },
+    { city:'Frankfurt', region:'Germany', tz:'Europe/Berlin' },
+    { city:'Hamburg', region:'Germany', tz:'Europe/Berlin' },
+    { city:'Milan', region:'Italy', tz:'Europe/Rome' },
+    { city:'Naples', region:'Italy', tz:'Europe/Rome' },
+    { city:'Barcelona', region:'Spain', tz:'Europe/Madrid' },
+    { city:'Beijing', region:'China', tz:'Asia/Shanghai' },
+    { city:'Shenzhen', region:'China', tz:'Asia/Shanghai' },
+    { city:'Guangzhou', region:'China', tz:'Asia/Shanghai' },
+    { city:'Osaka', region:'Japan', tz:'Asia/Tokyo' },
+    { city:'Kyoto', region:'Japan', tz:'Asia/Tokyo' },
+    { city:'Bangalore', region:'India', tz:'Asia/Kolkata' },
+    { city:'Chennai', region:'India', tz:'Asia/Kolkata' },
+    { city:'Hyderabad', region:'India', tz:'Asia/Kolkata' },
+    { city:'Pune', region:'India', tz:'Asia/Kolkata' },
+    { city:'Canberra', region:'Australia', tz:'Australia/Sydney' },
+    { city:'Auckland', region:'New Zealand', tz:'Pacific/Auckland' },
+    { city:'Wellington', region:'New Zealand', tz:'Pacific/Auckland' },
+  ];
+
+  function renderSuggestions(query){
+    const q = query.trim().toLowerCase();
+    const zoneMatches = ALL_ZONES.map(tz => ({ tz, ...zoneToLabel(tz) }));
+    const combined = [...zoneMatches, ...CITY_ALIASES];
+
+    let matches;
+    if(!q){
+      // No query yet: show the full list, alphabetical, so it's browsable start to finish.
+      matches = [...combined].sort((a,b)=> a.city.localeCompare(b.city));
+    } else {
+      matches = combined
+        .filter(z => z.city.toLowerCase().includes(q))
+        .sort((a,b)=>{
+          const aStarts = a.city.toLowerCase().startsWith(q) ? 0 : 1;
+          const bStarts = b.city.toLowerCase().startsWith(q) ? 0 : 1;
+          if(aStarts !== bStarts) return aStarts - bStarts;
+          return a.city.length - b.city.length;
+        });
+    }
+
+    if(!matches.length){ wcSuggestions.innerHTML = '<div class="wc-suggestion-item" style="cursor:default;color:var(--text-dimmer);">No matching city/timezone found</div>'; wcSuggestions.classList.add('open'); return; }
+
+    wcSuggestions.innerHTML = '';
+    matches.forEach(m=>{
+      const item = document.createElement('div');
+      item.className = 'wc-suggestion-item';
+      item.innerHTML = `<span>${m.city}</span><span class="wc-suggestion-region">${m.region}</span>`;
+      item.addEventListener('click', ()=>{
+        if(!wcCities.find(c=>c.tz===m.tz)){
+          wcCities.push({ tz: m.tz, label: m.city });
+          renderWorldClock();
+        }
+        wcSearchInput.value = '';
+        wcSuggestions.classList.remove('open');
+        wcSuggestions.innerHTML = '';
+      });
+      wcSuggestions.appendChild(item);
+    });
+    wcSuggestions.classList.add('open');
+  }
+
+  wcSearchInput.addEventListener('input', ()=> renderSuggestions(wcSearchInput.value));
+  wcSearchInput.addEventListener('focus', ()=> renderSuggestions(wcSearchInput.value));
+  document.addEventListener('click', (e)=>{
+    if(!e.target.closest('#wcSearchInput') && !e.target.closest('#wcSuggestions')){
+      wcSuggestions.classList.remove('open');
+    }
+  });
+
+  function renderWorldClock(){
+    wcList.innerHTML = '';
+    wcCities.forEach((c, i)=>{
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('en-US', { timeZone: c.tz, hour:'2-digit', minute:'2-digit' });
+      const cityFmt = new Intl.DateTimeFormat('en-US', { timeZone: c.tz, timeZoneName:'shortOffset' });
+      let offsetLabel = '';
+      try{
+        const parts = cityFmt.formatToParts(now);
+        offsetLabel = parts.find(p=>p.type==='timeZoneName')?.value || '';
+      }catch(e){}
+      const row = document.createElement('div');
+      row.className = 'wc-row';
+      row.innerHTML = `<div><div class="wc-city">${c.label}</div><div class="wc-diff">${offsetLabel}</div></div>
+        <div style="display:flex; align-items:center;"><span class="wc-time">${timeStr}</span><button class="wc-remove" data-i="${i}">✕</button></div>`;
+      row.querySelector('.wc-remove').addEventListener('click', ()=>{
+        wcCities.splice(i,1);
+        renderWorldClock();
+      });
+      wcList.appendChild(row);
+    });
+  }
+  renderWorldClock();
+  setInterval(renderWorldClock, 1000);
+
+  // ---------- Calculator ----------
+  const calcDisplay = document.getElementById('calcDisplay');
+  const calcGrid = document.getElementById('calcGrid');
+  let calcExpr = '';
+
+  const CALC_BUTTONS = [
+    'C','(',')','⌫',
+    '7','8','9','÷',
+    '4','5','6','×',
+    '1','2','3','−',
+    '0','.','%','+',
+    '='
+  ];
+
+  CALC_BUTTONS.forEach(label=>{
+    const btn = document.createElement('div');
+    btn.className = 'calc-btn' + (['÷','×','−','+','%','='].includes(label) ? ' op' : '') + (label === '=' ? ' wide' : '');
+    btn.textContent = label;
+    btn.addEventListener('click', ()=> handleCalcInput(label));
+    calcGrid.appendChild(btn);
+  });
+
+  function handleCalcInput(label){
+    if(label === 'C'){ calcExpr = ''; calcDisplay.textContent = '0'; return; }
+    if(label === '⌫'){ calcExpr = calcExpr.slice(0, -1); calcDisplay.textContent = calcExpr || '0'; return; }
+    if(label === '='){
+      try{
+        // Only digits, operators and parentheses are ever placed into calcExpr (button-driven),
+        // so this is safe to evaluate — no arbitrary text ever reaches it.
+        const safeExpr = calcExpr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/%/g,'/100');
+        const result = Function('"use strict"; return (' + safeExpr + ')')();
+        calcExpr = String(Math.round(result * 1e10) / 1e10);
+        calcDisplay.textContent = calcExpr;
+      }catch(e){
+        calcDisplay.textContent = 'Error';
+        calcExpr = '';
+      }
+      return;
+    }
+    calcExpr += label;
+    calcDisplay.textContent = calcExpr;
+  }
+
+  // ---------- Unit Converter ----------
+  const UNIT_DATA = {
+    length: {
+      units: { 'Meters':1, 'Kilometers':1000, 'Centimeters':0.01, 'Miles':1609.34, 'Feet':0.3048, 'Inches':0.0254, 'Yards':0.9144 },
+    },
+    weight: {
+      units: { 'Kilograms':1, 'Grams':0.001, 'Pounds':0.453592, 'Ounces':0.0283495, 'Stone':6.35029 },
+    },
+    temperature: { special: true },
+  };
+  const convCategory = document.getElementById('convCategory');
+  const convFrom = document.getElementById('convFrom');
+  const convTo = document.getElementById('convTo');
+  const convInput = document.getElementById('convInput');
+  const convOutput = document.getElementById('convOutput');
+
+  function populateConvUnits(){
+    const cat = convCategory.value;
+    convFrom.innerHTML = ''; convTo.innerHTML = '';
+    if(cat === 'temperature'){
+      ['Celsius','Fahrenheit','Kelvin'].forEach(u=>{
+        convFrom.innerHTML += `<option value="${u}">${u}</option>`;
+        convTo.innerHTML += `<option value="${u}">${u}</option>`;
+      });
+      convTo.value = 'Fahrenheit';
+    } else {
+      Object.keys(UNIT_DATA[cat].units).forEach(u=>{
+        convFrom.innerHTML += `<option value="${u}">${u}</option>`;
+        convTo.innerHTML += `<option value="${u}">${u}</option>`;
+      });
+      convTo.selectedIndex = 1;
+    }
+    runConversion();
+  }
+
+  function toCelsius(val, unit){
+    if(unit==='Celsius') return val;
+    if(unit==='Fahrenheit') return (val - 32) * 5/9;
+    if(unit==='Kelvin') return val - 273.15;
+  }
+  function fromCelsius(val, unit){
+    if(unit==='Celsius') return val;
+    if(unit==='Fahrenheit') return val * 9/5 + 32;
+    if(unit==='Kelvin') return val + 273.15;
+  }
+
+  function runConversion(){
+    const cat = convCategory.value;
+    const val = parseFloat(convInput.value);
+    if(isNaN(val)){ convOutput.textContent = '—'; return; }
+    let result;
+    if(cat === 'temperature'){
+      result = fromCelsius(toCelsius(val, convFrom.value), convTo.value);
+    } else {
+      const data = UNIT_DATA[cat].units;
+      const baseVal = val * data[convFrom.value];
+      result = baseVal / data[convTo.value];
+    }
+    convOutput.textContent = (Math.round(result * 1e6) / 1e6).toString();
+  }
+
+  convCategory.addEventListener('change', populateConvUnits);
+  [convFrom, convTo, convInput].forEach(el => el.addEventListener('input', runConversion));
+  [convFrom, convTo].forEach(el => el.addEventListener('change', runConversion));
+  populateConvUnits();
+
+  // ---------- Notes ----------
+  const notesArea = document.getElementById('notesArea');
+  notesArea.value = loadData('notes', '');
+  notesArea.addEventListener('input', ()=> saveData('notes', notesArea.value));
+  document.getElementById('notesDownloadBtn').addEventListener('click', ()=>{
+    const blob = new Blob([notesArea.value], { type:'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'jarvis-notes.txt';
+    a.click();
+  });
+  document.getElementById('notesClearBtn').addEventListener('click', ()=>{
+    notesArea.value = '';
+    saveData('notes', '');
+  });
+
+  // ---------- Countdown ----------
+  const cdLabel = document.getElementById('cdLabel');
+  const cdDate = document.getElementById('cdDate');
+  const cdList = document.getElementById('cdList');
+  let countdowns = loadData('countdowns', []);
+
+  function renderCountdowns(){
+    cdList.innerHTML = '';
+    const now = new Date();
+    countdowns.forEach((c, i)=>{
+      const target = new Date(c.date + 'T00:00:00');
+      const diffMs = target - now;
+      const diffDays = Math.ceil(diffMs / (1000*60*60*24));
+      const daysText = diffDays > 0 ? `${diffDays}d` : diffDays === 0 ? 'Today' : `${Math.abs(diffDays)}d ago`;
+      const row = document.createElement('div');
+      row.className = 'cd-item';
+      row.innerHTML = `<span class="cd-label">${c.label}</span><span style="display:flex;align-items:center;"><span class="cd-days">${daysText}</span><button class="cd-remove" data-i="${i}">✕</button></span>`;
+      row.querySelector('.cd-remove').addEventListener('click', ()=>{ countdowns.splice(i,1); renderCountdowns(); });
+      cdList.appendChild(row);
+    });
+    saveData('countdowns', countdowns);
+  }
+  renderCountdowns();
+  document.getElementById('cdAddBtn').addEventListener('click', ()=>{
+    const label = cdLabel.value.trim();
+    const date = cdDate.value;
+    if(!label || !date) return;
+    countdowns.push({ label, date });
+    cdLabel.value = ''; cdDate.value = '';
+    renderCountdowns();
+  });
+  setInterval(renderCountdowns, 1000);
+
+  // ---------- Browser Notifications ----------
+  let notifsEnabled = false;
+  const notifPermBtn = document.getElementById('notifPermBtn');
+  const notifStatus = document.getElementById('notifStatus');
+
+  function updateNotifUI(){
+    if(!('Notification' in window)){
+      notifPermBtn.disabled = true;
+      notifStatus.textContent = 'Not supported in this browser.';
+      return;
+    }
+    if(Notification.permission === 'granted'){
+      notifsEnabled = true;
+      notifPermBtn.textContent = 'Notifications enabled ✓';
+      notifStatus.textContent = 'On — the timer will alert you even on another tab.';
+    } else if(Notification.permission === 'denied'){
+      notifPermBtn.textContent = 'Blocked in browser settings';
+      notifPermBtn.disabled = true;
+      notifStatus.textContent = 'Blocked — re-enable it in your browser\'s site settings if you want alerts.';
+    }
+  }
+  updateNotifUI();
+  notifPermBtn.addEventListener('click', async ()=>{
+    if(!('Notification' in window)) return;
+    const perm = await Notification.requestPermission();
+    updateNotifUI();
+  });
+  function notifyIfEnabled(title, body){
+    if(notifsEnabled && Notification.permission === 'granted'){
+      new Notification(title, { body });
+    }
+  }
+
+  // ---------- Export / Import ----------
+  document.getElementById('exportTasksBtn').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(tasks, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'jarvis-tasks.json';
+    a.click();
+  });
+  const importTasksFile = document.getElementById('importTasksFile');
+  document.getElementById('importTasksBtn').addEventListener('click', ()=> importTasksFile.click());
+  importTasksFile.addEventListener('change', ()=>{
+    const file = importTasksFile.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const imported = JSON.parse(reader.result);
+        if(Array.isArray(imported)){
+          tasks = imported;
+          renderTasks();
+        }
+      }catch(e){ alert('Could not read that file — expected a Silvi tasks .json export.'); }
+    };
+    reader.readAsText(file);
+    importTasksFile.value = '';
+  });
+  document.getElementById('exportChatBtn').addEventListener('click', ()=>{
+    const lines = history.map(h => `[${h.role.toUpperCase()}] ${h.content}`).join('\n\n');
+    const blob = new Blob([lines || 'No conversation yet.'], { type:'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'jarvis-chat-log.txt';
+    a.click();
+  });
+
+  // ---------- Contextual greeting ----------
+  function getContextualGreeting(){
+    const hour = new Date().getHours();
+    const timeOfDay = hour < 5 ? 'evening' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 22 ? 'evening' : 'evening';
+    const lines = {
+      morning: "Good morning, sir. Systems online and ready when you are.",
+      afternoon: "Good afternoon, sir. All systems nominal.",
+      evening: "Good evening, sir. Everything's online and standing by.",
+    };
+    return lines[timeOfDay];
+  }
+
+  // ---------- Boot sequence ----------
+  const bootOverlay = document.getElementById('bootOverlay');
+  const bootLines = document.getElementById('bootLines');
+  const BOOT_SEQUENCE = [
+    'INITIALIZING S.I.L.V.I. CORE...',
+    'LOADING NEURAL SUBSYSTEMS...',
+    'CALIBRATING VOICE MATRIX...',
+    'ESTABLISHING SECURE LINK...',
+    'ARC REACTOR STABLE...',
+    'ALL SYSTEMS NOMINAL.'
+  ];
+
+  function playBootChime(){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.setValueAtTime(220, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.5);
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.6);
+    }catch(e){}
+  }
+
+  function runBootSequence(onComplete){
+    playBootChime();
+    BOOT_SEQUENCE.forEach((line, i)=>{
+      setTimeout(()=>{
+        const div = document.createElement('div');
+        div.className = 'boot-line';
+        div.textContent = line;
+        if(i === BOOT_SEQUENCE.length - 1){
+          const cursor = document.createElement('span');
+          cursor.className = 'boot-cursor';
+          div.appendChild(cursor);
+        }
+        bootLines.appendChild(div);
+      }, i * 320);
+    });
+    const totalTime = BOOT_SEQUENCE.length * 320 + 500;
+    setTimeout(()=>{
+      bootOverlay.classList.add('fade-out');
+      setTimeout(()=> bootOverlay.remove(), 850);
+      onComplete();
+    }, totalTime);
+  }
+
+  // ---------- Battery status ----------
+  const batteryStatusEl = document.getElementById('batteryStatus');
+  if('getBattery' in navigator){
+    navigator.getBattery().then(battery=>{
+      function updateBattery(){
+        const pct = Math.round(battery.level * 100);
+        batteryStatusEl.textContent = `${pct}%${battery.charging ? ' ⚡' : ''}`;
+        batteryStatusEl.style.color = pct <= 15 && !battery.charging ? 'var(--accent-red)' : 'var(--text-primary)';
+      }
+      updateBattery();
+      battery.addEventListener('levelchange', updateBattery);
+      battery.addEventListener('chargingchange', updateBattery);
+    }).catch(()=>{ batteryStatusEl.textContent = 'UNAVAILABLE'; });
+  } else {
+    batteryStatusEl.textContent = 'UNSUPPORTED';
+    batteryStatusEl.title = 'Not supported in this browser (Battery Status API is Chromium-only).';
+  }
+
+  // ==========================================================================
+  // Firebase Authentication + per-account private chat storage
+  // ==========================================================================
+  // PASTE YOUR OWN FIREBASE PROJECT CONFIG BELOW to enable real multi-user
+  // accounts. Leave it as-is to keep running in local-only, single-device mode
+  // (everything above still works fine without this — accounts are optional).
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyAiNqg7dfaTkKvErIoH555K1et9YpqrcKQ",
+    authDomain: "jarvis-appp.firebaseapp.com",
+    projectId: "jarvis-appp",
+    storageBucket: "jarvis-appp.firebasestorage.app",
+    messagingSenderId: "408064523442",
+    appId: "1:408064523442:web:5a1f2cfd5e5bf4900e9dab"
+  };
+  const firebaseConfigured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
+
+  let resolveAuthReady;
+  const firebaseAuthReadyPromise = new Promise(res => { resolveAuthReady = res; });
+  let guestChosenExplicitly = false; // tracks whether the user actively clicked "continue without an account"
+
+  const authOverlay = document.getElementById('authOverlay');
+  const authGuestNotice = document.getElementById('authGuestNotice');
+  const authFormWrap = document.getElementById('authFormWrap');
+  const authEmail = document.getElementById('authEmail');
+  const authPassword = document.getElementById('authPassword');
+  const authError = document.getElementById('authError');
+  const authSubmitBtn = document.getElementById('authSubmitBtn');
+  const authGuestBtn = document.getElementById('authGuestBtn');
+  const accountStatus = document.getElementById('accountStatus');
+  const logoutBtn = document.getElementById('logoutBtn');
+  let authMode = 'login';
+
+  document.querySelectorAll('[data-authtab]').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('[data-authtab]').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      authMode = tab.dataset.authtab;
+      authSubmitBtn.textContent = authMode === 'login' ? 'Log In' : 'Create Account';
+      authError.textContent = '';
+    });
+  });
+
+  function loadChatsFromFirestore(uid){
+    return window.jarvisDb.collection('users').doc(uid).collection('chats').get()
+      .then(snapshot=>{
+        const cloudChats = {};
+        snapshot.forEach(doc => { cloudChats[doc.id] = doc.data(); });
+        if(Object.keys(cloudChats).length){
+          chats = cloudChats;
+          activeChatId = Object.keys(chats)[0];
+        } else {
+          chats = {};
+          activeChatId = null;
+          ensureAtLeastOneChat();
+          persistActiveChat();
+        }
+      })
+      .catch(err=>{
+        console.error('Firestore load error:', err);
+        addMessage('ai', "I couldn't reach your saved chats in the cloud — continuing with what's stored on this device instead.");
+      });
+  }
+
+  function updateAccountUI(){
+    if(!firebaseConfigured){
+      accountStatus.textContent = 'Local-only mode — no account system configured.';
+      logoutBtn.style.display = 'none';
+      return;
+    }
+    if(currentUser){
+      accountStatus.textContent = `Signed in as ${currentUser.email}`;
+      logoutBtn.style.display = 'block';
+    } else {
+      accountStatus.textContent = 'Local-only mode (no account)';
+      logoutBtn.style.display = 'none';
+    }
+  }
+
+  authSubmitBtn.addEventListener('click', async ()=>{
+    const email = authEmail.value.trim();
+    const pw = authPassword.value;
+    if(!email || !pw){ authError.textContent = 'Enter both an email and password.'; return; }
+    authSubmitBtn.disabled = true;
+    authError.textContent = '';
+    try{
+      if(authMode === 'login'){
+        await window.jarvisAuth.signInWithEmailAndPassword(email, pw);
+      } else {
+        await window.jarvisAuth.createUserWithEmailAndPassword(email, pw);
+      }
+      // onAuthStateChanged below handles the rest.
+    }catch(err){
+      authError.textContent = err.message || 'Something went wrong.';
+    }finally{
+      authSubmitBtn.disabled = false;
+    }
+  });
+
+  authGuestBtn.addEventListener('click', ()=>{
+    isGuestMode = true;
+    guestChosenExplicitly = true;
+    authOverlay.classList.remove('open');
+    authOverlay.style.display = 'none';
+    updateAccountUI();
+  });
+
+  logoutBtn.addEventListener('click', ()=>{
+    guestChosenExplicitly = false;
+    if(window.jarvisAuth) window.jarvisAuth.signOut();
+  });
+
+  if(firebaseConfigured){
+    const fbScript1 = document.createElement('script');
+    fbScript1.src = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js';
+    fbScript1.onload = ()=>{
+      const fbScript2 = document.createElement('script');
+      fbScript2.src = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js';
+      fbScript2.onload = ()=>{
+        const fbScript3 = document.createElement('script');
+        fbScript3.src = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js';
+        fbScript3.onload = ()=>{
+          firebase.initializeApp(FIREBASE_CONFIG);
+          window.jarvisAuth = firebase.auth();
+          window.jarvisDb = firebase.firestore();
+
+          window.jarvisAuth.onAuthStateChanged(async (user)=>{
+            if(user){
+              currentUser = user;
+              isGuestMode = false;
+              authOverlay.classList.remove('open');
+              authOverlay.style.display = 'none';
+              await loadChatsFromFirestore(user.uid);
+              loadActiveChatIntoUI();
+            } else {
+              currentUser = null;
+              if(!guestChosenExplicitly){
+                // Clear any previously-shown account's chats from view before prompting —
+                // the next person to use this device shouldn't see prior private messages.
+                chats = {};
+                activeChatId = null;
+                ensureAtLeastOneChat();
+                loadActiveChatIntoUI();
+                authOverlay.style.display = 'flex';
+                authOverlay.classList.add('open');
+              }
+            }
+            updateAccountUI();
+            resolveAuthReady();
+          });
+        };
+        document.body.appendChild(fbScript3);
+      };
+      document.body.appendChild(fbScript2);
+    };
+    fbScript1.onerror = ()=>{
+      console.warn('Firebase failed to load — falling back to local-only mode.');
+      resolveAuthReady();
+    };
+    document.body.appendChild(fbScript1);
+  } else {
+    authGuestNotice.style.display = 'block';
+    updateAccountUI();
+    resolveAuthReady();
+  }
+
+  // ---------- Greeting (waits for auth to resolve first) ----------
+  runBootSequence(async ()=>{
+    await firebaseAuthReadyPromise;
+    addMessage('ai', getContextualGreeting());
+  });
+</script>
+
+<!-- ---------- Vanta.js animated background (dynamic effect switcher) ---------- -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vanta/0.5.24/vanta.waves.min.js"></script>
+<script>
+  const VANTA_COMMON = {
+    el: "#vanta-bg",
+    mouseControls: true,
+    touchControls: true,
+    gyroControls: false,
+    minHeight: 200.00,
+    minWidth: 200.00,
+    scale: 1.00,
+    scaleMobile: 1.00,
+  };
+
+  const VANTA_EFFECTS = {
+    waves:    { file:'vanta.waves.min.js',    fn:'WAVES',    label:'Waves',    options:{ color:0x2346, shininess:150.00, waveHeight:35.50, waveSpeed:0.75, zoom:0.99 } },
+    net:      { file:'vanta.net.min.js',      fn:'NET',      label:'Net',      options:{ color:0x52e3e8, backgroundColor:0x050910, points:10, maxDistance:22, spacing:18 } },
+    halo:     { file:'vanta.halo.min.js',     fn:'HALO',     label:'Halo',     options:{ baseColor:0x0b2430, backgroundColor:0x050910, amplitudeFactor:1.5, size:1.4 } },
+    fog:      { file:'vanta.fog.min.js',      fn:'FOG',      label:'Fog',      options:{ highlightColor:0x52e3e8, midtoneColor:0x1b3a44, lowlightColor:0x050910, baseColor:0x050910, blurFactor:0.6, speed:1.2, zoom:1 } },
+    rings:    { file:'vanta.rings.min.js',    fn:'RINGS',    label:'Rings',    options:{ color:0x52e3e8, backgroundColor:0x050910 } },
+    dots:     { file:'vanta.dots.min.js',     fn:'DOTS',     label:'Dots',     options:{ color:0x52e3e8, color2:0xff4d5e, backgroundColor:0x050910, size:3, spacing:35, showLines:true } },
+    topology: { file:'vanta.topology.min.js', fn:'TOPOLOGY', label:'Topology', options:{ color:0x52e3e8, backgroundColor:0x050910 } },
+    trunk:    { file:'vanta.trunk.min.js',    fn:'TRUNK',    label:'Trunk',    options:{ color:0x52e3e8, backgroundColor:0x050910, spacing:8, chaos:2.5 } },
+    globe:    { file:'vanta.globe.min.js',    fn:'GLOBE',    label:'Globe',    options:{ color:0x52e3e8, color2:0xff4d5e, backgroundColor:0x050910, size:1.1 } },
+    cells:    { file:'vanta.cells.min.js',    fn:'CELLS',    label:'Cells',    options:{ color1:0x0b2430, color2:0x052430, size:1.3, speed:1.1 } },
+    birds:    { file:'vanta.birds.min.js',    fn:'BIRDS',    label:'Birds',    options:{ backgroundColor:0x050910, color1:0x52e3e8, color2:0xffffff, birdSize:1.2, wingSpan:26, speedLimit:4, quantity:3 } },
+    clouds:   { file:'vanta.clouds.min.js',   fn:'CLOUDS',   label:'Clouds',   options:{ backgroundColor:0x050910, skyColor:0x0b2430, cloudColor:0x1b3a44, sunColor:0x52e3e8 } },
+    clouds2:  { file:'vanta.clouds2.min.js',  fn:'CLOUDS2',  label:'Clouds 2', options:{ backgroundColor:0x050910, skyColor:0x0b2430, cloudColor:0xadc1de, sunColor:0xff8a3d } },
+    ripple:   { file:'vanta.ripple.min.js',   fn:'RIPPLE',   label:'Ripple',   options:{ color:0x52e3e8, backgroundColor:0x050910 } },
+  };
+
+  const loadedVantaScripts = new Set(['waves']); // waves is already loaded via static <script> tag above
+
+  // Deep-clone the original defaults now, before anything gets customized, so "Reset" always works.
+  const VANTA_DEFAULTS = JSON.parse(JSON.stringify(
+    Object.fromEntries(Object.entries(VANTA_EFFECTS).map(([k,v]) => [k, v.options]))
+  ));
+
+  // Restore any previously saved per-effect customizations on top of the defaults.
+  const savedVantaOptions = loadData('vantaOptions', {});
+  Object.keys(VANTA_EFFECTS).forEach(key=>{
+    if(savedVantaOptions[key]){
+      VANTA_EFFECTS[key].options = { ...VANTA_EFFECTS[key].options, ...savedVantaOptions[key] };
+    }
+  });
+
+  // Param name -> {min, max, step} for the slider. Anything not listed here gets a
+  // reasonable auto-computed range based on its current value.
+  const PARAM_RANGES = {
+    waveHeight: {min:0, max:60, step:0.5},
+    waveSpeed: {min:0, max:3, step:0.05},
+    zoom: {min:0.3, max:2, step:0.01},
+    shininess: {min:0, max:200, step:1},
+    points: {min:3, max:30, step:1},
+    maxDistance: {min:5, max:40, step:1},
+    spacing: {min:2, max:60, step:1},
+    size: {min:0.3, max:3, step:0.05},
+    speed: {min:0, max:3, step:0.05},
+    chaos: {min:0, max:10, step:0.1},
+    amplitudeFactor: {min:0, max:3, step:0.05},
+    blurFactor: {min:0, max:2, step:0.05},
+    birdSize: {min:0.3, max:3, step:0.05},
+    wingSpan: {min:5, max:60, step:1},
+    speedLimit: {min:1, max:10, step:0.5},
+    quantity: {min:1, max:5, step:1},
+  };
+
+  function isColorParam(key){
+    return /color/i.test(key);
+  }
+  function intToHex(n){
+    return '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);
+  }
+  function hexToInt(hex){
+    return parseInt(hex.replace('#',''), 16);
+  }
+
+  function saveVantaOptions(key){
+    const all = loadData('vantaOptions', {});
+    all[key] = VANTA_EFFECTS[key].options;
+    saveData('vantaOptions', all);
+  }
+
+  function buildEffectControls(key){
+    const container = document.getElementById('effectParamsContainer');
+    if(!container) return;
+    container.innerHTML = '';
+    const cfg = VANTA_EFFECTS[key];
+    if(!cfg) return;
+
+    Object.entries(cfg.options).forEach(([paramKey, val])=>{
+      const row = document.createElement('div');
+      row.className = 'param-row';
+
+      if(typeof val === 'boolean'){
+        row.innerHTML = `<div class="param-row-inline"><span class="param-label">${paramKey.toUpperCase()}</span>
+          <input type="checkbox" class="param-checkbox" ${val ? 'checked' : ''}/></div>`;
+        row.querySelector('input').addEventListener('change', (e)=>{
+          cfg.options[paramKey] = e.target.checked;
+          if(window.jarvisVantaEffect) window.jarvisVantaEffect.setOptions({ [paramKey]: e.target.checked });
+          saveVantaOptions(key);
+        });
+      } else if(isColorParam(paramKey)){
+        row.innerHTML = `<div class="param-row-inline"><span class="param-label">${paramKey.toUpperCase()}</span></div>
+          <input type="color" class="param-color" value="${intToHex(val)}" />`;
+        row.querySelector('input').addEventListener('input', (e)=>{
+          const newVal = hexToInt(e.target.value);
+          cfg.options[paramKey] = newVal;
+          if(window.jarvisVantaEffect) window.jarvisVantaEffect.setOptions({ [paramKey]: newVal });
+          saveVantaOptions(key);
+        });
+      } else if(typeof val === 'number'){
+        const range = PARAM_RANGES[paramKey] || { min: 0, max: val > 0 ? val * 3 : 10, step: val > 0 ? (val*3)/100 : 0.1 };
+        row.innerHTML = `<div class="param-row-inline"><span class="param-label">${paramKey.toUpperCase()}</span><span class="param-value">${val}</span></div>
+          <input type="range" class="param-slider" min="${range.min}" max="${range.max}" step="${range.step}" value="${val}" />`;
+        const valDisplay = row.querySelector('.param-value');
+        row.querySelector('input').addEventListener('input', (e)=>{
+          const newVal = parseFloat(e.target.value);
+          valDisplay.textContent = newVal;
+          cfg.options[paramKey] = newVal;
+          if(window.jarvisVantaEffect) window.jarvisVantaEffect.setOptions({ [paramKey]: newVal });
+          saveVantaOptions(key);
+        });
+      } else {
+        return; // skip anything we don't know how to render (strings, etc.)
+      }
+      container.appendChild(row);
+    });
+  }
+
+  document.getElementById('resetEffectParamsBtn')?.addEventListener('click', ()=>{
+    const key = window.jarvisCurrentVantaKey || 'waves';
+    VANTA_EFFECTS[key].options = JSON.parse(JSON.stringify(VANTA_DEFAULTS[key]));
+    if(window.jarvisVantaEffect){
+      window.jarvisVantaEffect.setOptions({ ...VANTA_EFFECTS[key].options });
+    }
+    const all = loadData('vantaOptions', {});
+    delete all[key];
+    saveData('vantaOptions', all);
+    buildEffectControls(key);
+  });
+
+  function loadScriptOnce(url){
+    return new Promise((resolve, reject)=>{
+      const s = document.createElement('script');
+      s.src = url;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.body.appendChild(s);
+    });
+  }
+
+  async function switchVantaEffect(key){
+    const cfg = VANTA_EFFECTS[key];
+    if(!cfg || !window.THREE) return;
+    const statusEl = document.getElementById('vantaLoadStatus');
+    if(statusEl) statusEl.textContent = `Loading ${cfg.label}…`;
+
+    try{
+      if(!loadedVantaScripts.has(key)){
+        await loadScriptOnce(`https://cdnjs.cloudflare.com/ajax/libs/vanta/0.5.24/${cfg.file}`);
+        loadedVantaScripts.add(key);
+      }
+      if(!window.VANTA || !window.VANTA[cfg.fn]){
+        if(statusEl) statusEl.textContent = `${cfg.label} failed to load.`;
+        return;
+      }
+      if(window.jarvisVantaEffect && window.jarvisVantaEffect.destroy){
+        window.jarvisVantaEffect.destroy();
+      }
+      window.jarvisVantaEffect = window.VANTA[cfg.fn]({ ...VANTA_COMMON, ...cfg.options });
+      window.jarvisCurrentVantaKey = key;
+      if(statusEl) statusEl.textContent = `Loaded: ${cfg.label}`;
+      buildEffectControls(key);
+    }catch(err){
+      console.error('Vanta effect load error:', err);
+      if(statusEl) statusEl.textContent = `${cfg.label} failed to load (network blocked?).`;
+    }
+  }
+
+  (function(){
+    if(!window.THREE || !window.VANTA){
+      console.warn('Vanta/Three failed to load — background will stay flat.');
+      return;
+    }
+    const effectSelect = document.getElementById('vantaEffectSelect');
+    const savedEffectKey = loadData('vantaEffect', 'waves');
+
+    if(effectSelect){
+      effectSelect.value = savedEffectKey;
+      effectSelect.addEventListener('change', ()=>{
+        saveData('vantaEffect', effectSelect.value);
+        switchVantaEffect(effectSelect.value);
+      });
+    }
+
+    if(savedEffectKey === 'waves' || !VANTA_EFFECTS[savedEffectKey]){
+      // Waves is already loaded via the static <script> tag above — launch it directly.
+      window.jarvisVantaEffect = window.VANTA.WAVES({ ...VANTA_COMMON, ...VANTA_EFFECTS.waves.options });
+      window.jarvisCurrentVantaKey = 'waves';
+      buildEffectControls('waves');
+    } else {
+      // A non-default effect was saved — dynamically load its script, then launch it.
+      switchVantaEffect(savedEffectKey);
+    }
+  })();
+</script>
+
+</body>
+</html>
