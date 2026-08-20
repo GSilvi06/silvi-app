@@ -721,6 +721,13 @@ body {
     </div>
 
     <div class="settings-section">
+      <span class="settings-label">APP & WEBSITE CONTROL</span>
+      <button class="small-btn" id="appHelperCheckBtn" style="width:100%;">Check connection</button>
+      <div class="footnote" id="appHelperStatus" style="margin-top:8px;">Not checked yet.</div>
+      <div class="footnote" style="margin-top:4px;">Say "open Calculator" or "open Brave Browser and go to youtube.com". Requires silvi_helper.py running locally (see setup steps in chat) — it only accepts connections from this computer.</div>
+    </div>
+
+    <div class="settings-section">
       <span class="settings-label">OPENROUTER API KEY</span>
       <div class="input-row" style="margin-top:0;">
         <input class="chat-input" id="apiKeyInput" type="password" placeholder="sk-or-v1-..." style="font-family:var(--font-mono); font-size:12px;" />
@@ -1350,8 +1357,124 @@ body {
   loadChatsFromLocal();
   loadActiveChatIntoUI();
 
+  // ---------- App/website control (via local helper server) ----------
+  const APP_HELPER_URL = 'http://localhost:5005';
+
+  const appHelperCheckBtn = document.getElementById('appHelperCheckBtn');
+  const appHelperStatus = document.getElementById('appHelperStatus');
+  appHelperCheckBtn.addEventListener('click', async ()=>{
+    appHelperStatus.textContent = 'Checking…';
+    try{
+      const res = await fetch(`${APP_HELPER_URL}/ping`);
+      if(!res.ok) throw new Error();
+      appHelperStatus.textContent = 'Connected — app/website control is ready.';
+      appHelperStatus.style.color = 'var(--accent-cyan)';
+    }catch(e){
+      appHelperStatus.textContent = 'Not reachable — is silvi_helper.py running in Terminal?';
+      appHelperStatus.style.color = 'var(--accent-red)';
+    }
+  });
+
+  // Known site names/aliases -> the URL to jump straight to. This is just for
+  // convenience so you can say "google flights" instead of typing the domain —
+  // any actual domain you type (youtube.com, wikipedia.org, etc.) is detected
+  // automatically without needing to be in this list at all.
+  const KNOWN_SITES = [
+    { alias: 'google flights', url: 'https://www.google.com/travel/flights' },
+    { alias: 'google maps', url: 'https://maps.google.com' },
+    { alias: 'gmail', url: 'https://mail.google.com' },
+    { alias: 'youtube', url: 'https://youtube.com' },
+    { alias: 'netflix', url: 'https://netflix.com' },
+    { alias: 'google drive', url: 'https://drive.google.com' },
+    { alias: 'google docs', url: 'https://docs.google.com' },
+    { alias: 'amazon', url: 'https://amazon.com' },
+    { alias: 'spotify web', url: 'https://open.spotify.com' },
+  ];
+
+  const OPEN_CONNECTORS = [
+    ' and search on ', ' and search for ', ' and go to ', ' and search ',
+    ' search on ', ' search for ', ' go to ', ' search '
+  ];
+
+  function parseOpenCommand(text){
+    const trimmed = text.trim();
+    const m = trimmed.match(/^open\s+(.+)$/i);
+    if(!m) return null;
+
+    let rest = m[1].trim();
+    let appName = rest;
+    let targetPhrase = null;
+
+    for(const connector of OPEN_CONNECTORS){
+      const idx = rest.toLowerCase().indexOf(connector);
+      if(idx !== -1){
+        appName = rest.slice(0, idx).trim();
+        targetPhrase = rest.slice(idx + connector.length).trim();
+        break;
+      }
+    }
+
+    if(!appName) return null;
+    return { appName, targetPhrase };
+  }
+
+  function resolveTargetUrl(targetPhrase){
+    if(!targetPhrase) return null;
+    const lower = targetPhrase.toLowerCase();
+
+    // 1. Known alias, matched at the start of the phrase (so trailing
+    //    "...for flights from Seattle to New York" etc. is safely ignored).
+    const known = KNOWN_SITES.find(s => lower.startsWith(s.alias));
+    if(known) return known.url;
+
+    // 2. Looks like an actual domain (e.g. "youtube.com", "wikipedia.org/wiki/X").
+    const domainMatch = targetPhrase.match(/^([\w-]+\.)+[a-z]{2,}(\/[^\s]*)?$/i);
+    if(domainMatch) return targetPhrase.startsWith('http') ? targetPhrase : `https://${targetPhrase}`;
+
+    // 3. Fall back to a plain Google search for the whole phrase.
+    return `https://www.google.com/search?q=${encodeURIComponent(targetPhrase)}`;
+  }
+
+  async function tryHandleOpenCommand(userText){
+    const parsed = parseOpenCommand(userText);
+    if(!parsed) return false;
+
+    const { appName, targetPhrase } = parsed;
+    const url = resolveTargetUrl(targetPhrase);
+
+    addMessage('user', userText);
+    history.push({ role:'user', content: userText });
+
+    try{
+      const res = await fetch(`${APP_HELPER_URL}/run`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ app: appName, url })
+      });
+      if(!res.ok) throw new Error('Helper server returned an error');
+
+      const reply = url
+        ? `Opening ${appName} to ${url.replace(/^https?:\/\//,'')}, sir.`
+        : `Opening ${appName}, sir.`;
+      addMessage('ai', reply);
+      history.push({ role:'assistant', content: reply });
+    }catch(err){
+      const reply = `I can't reach the local app-control helper — make sure silvi_helper.py is running in Terminal, then try again.`;
+      addMessage('ai', reply);
+      history.push({ role:'assistant', content: reply });
+    }
+
+    persistActiveChat();
+    return true;
+  }
+
   async function sendToJarvis(userText){
     if(!userText.trim() && pendingAttachments.length === 0) return;
+
+    if(pendingAttachments.length === 0 && await tryHandleOpenCommand(userText)){
+      chatInput.value = '';
+      return;
+    }
 
     const isLocalModel = modelSelect.value === '__local_ollama__';
 
